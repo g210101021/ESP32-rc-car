@@ -19,15 +19,28 @@ static inline float applyDeadzoneAndExpo(float raw, float dz, float expo, bool s
 
 // Stüdyo UI ile 1-1 eslesik vites kutusu, kavrama penceresi, turbo ve istop modeli.
 struct EngineSim {
-    bool     manualMode    = true;
-    bool     running       = false;
-    bool     cranking      = false;
-    uint32_t crankUntilMs  = 0;
-    uint32_t stallUntilMs  = 0;
-    uint32_t gearShiftMs   = 0;
-    uint32_t overrunPopMs  = 0;
-    uint32_t blowOffUntilMs = 0;
-    uint32_t lowRpmSinceMs = 0;
+    bool     manualMode        = true;
+    bool     running           = false;
+    bool     cranking          = false;
+    uint32_t crankUntilMs      = 0;
+    uint32_t stallUntilMs      = 0;
+    uint32_t stallLurchUntilMs = 0;
+    uint32_t stallBrakeUntilMs = 0;
+    int8_t   stallLurchDir     = 0;
+    uint32_t shutdownStartMs   = 0;
+    uint32_t shutdownUntilMs   = 0;
+    uint32_t gearShiftMs       = 0;
+    uint32_t overrunPopMs      = 0;
+    uint32_t blowOffUntilMs    = 0;
+    uint32_t lowRpmSinceMs     = 0;
+
+    bool inStallLurch(uint32_t nowMs) const {
+        return (stallLurchUntilMs != 0) && (static_cast<int32_t>(stallLurchUntilMs - nowMs) > 0);
+    }
+
+    bool inShutdown(uint32_t nowMs) const {
+        return (shutdownUntilMs != 0) && (static_cast<int32_t>(shutdownUntilMs - nowMs) > 0);
+    }
 
     int8_t   gear          = 0;     // -1: R, 0: N, 1..5
     float    rpm           = 0.0f;
@@ -73,23 +86,51 @@ struct EngineSim {
 
     void startCrank(uint32_t nowMs) {
         if (running || cranking) return;
-        cranking      = true;
-        crankUntilMs  = nowMs + 2150;
-        lowRpmSinceMs = 0;
+        cranking          = true;
+        crankUntilMs      = nowMs + 2150;
+        shutdownStartMs   = 0;
+        shutdownUntilMs   = 0;
+        stallLurchUntilMs = 0;
+        stallBrakeUntilMs = 0;
+        stallLurchDir     = 0;
+        lowRpmSinceMs     = 0;
         Serial.println("[MOTOR] Soguk dizel mars basildi...");
     }
 
     void killEngine(uint32_t nowMs, bool withShock) {
-        running       = false;
-        cranking      = false;
-        revLimiterCut = false;
-        lowRpmSinceMs = 0;
-        boost         = 0.0f;
+        bool wasRunning = running;
+        running         = false;
+        cranking        = false;
+        revLimiterCut   = false;
+        lowRpmSinceMs   = 0;
+        boost           = 0.0f;
         if (withShock) {
-            stallUntilMs = nowMs + 380;
-            Serial.println("[MOTOR] ISTOP etti! Start (+) ile tekrar calistir.");
+            stallUntilMs    = nowMs + 380;
+            shutdownStartMs = 0;
+            shutdownUntilMs = 0;
+            if (gear != 0) {
+                stallLurchDir     = (gear < 0) ? -1 : 1;
+                stallLurchUntilMs = nowMs + 150; // 150 ms kisa ileri/geri ziplama darbesi
+                stallBrakeUntilMs = nowMs + 310; // ardindan 160 ms sert kompresyon durusu
+            } else {
+                stallLurchDir     = 0;
+                stallLurchUntilMs = 0;
+                stallBrakeUntilMs = 0;
+            }
+            Serial.println("[MOTOR] ISTOP etti (ziplama darbesi)! Start (+) ile tekrar calistir.");
         } else {
-            rpm = 0.0f;
+            stallLurchDir     = 0;
+            stallLurchUntilMs = 0;
+            stallBrakeUntilMs = 0;
+            if (wasRunning) {
+                rpm             = max(rpm, 680.0f);
+                shutdownStartMs = nowMs;
+                shutdownUntilMs = nowMs + 680; // 680 ms dizel kontak kapanis/durma sesi
+            } else {
+                rpm             = 0.0f;
+                shutdownStartMs = 0;
+                shutdownUntilMs = 0;
+            }
             Serial.println("[MOTOR] Kontak kapatildi.");
         }
     }
@@ -174,8 +215,28 @@ struct EngineSim {
         }
 
         if (!running) {
-            rpm = max(0.0f, rpm - 2200.0f * dt);
+            bool lurching = !emergStop && (brake < 0.30f) && inStallLurch(nowMs) && (stallLurchDir != 0);
+            bool lurchBraking = !lurching && (stallBrakeUntilMs != 0) &&
+                                (static_cast<int32_t>(stallBrakeUntilMs - nowMs) > 0);
+            float rpmDecay = inShutdown(nowMs) ? 1400.0f : 2200.0f;
+            rpm = max(0.0f, rpm - rpmDecay * dt);
             boost = max(0.0f, boost - 3.0f * dt);
+
+            if (lurching) {
+                int lurchMag = min(56, max(34, c.speedCapPct));
+                outMotorPct = static_cast<int>(stallLurchDir) * lurchMag;
+                smoothMotorPct = static_cast<float>(outMotorPct);
+                outBrakePct = 0;
+                wantMistLevel = 0.65f;
+                wantAutoMist  = true;
+                return;
+            }
+            if (lurchBraking) {
+                wheelSpeed = 0.0f;
+                finalizeMotorOutput(c, true, max(85, static_cast<int>(brake * 95.0f)), dt, nowMs);
+                return;
+            }
+
             wheelSpeed = moveTowardZero(wheelSpeed, (0.35f + 2.8f * brake) * dt);
             finalizeMotorOutput(c, true, static_cast<int>(brake * 95.0f), dt, nowMs);
             return;
@@ -235,10 +296,17 @@ struct EngineSim {
 
         if (brake > 0.05f) {
             wheelSpeed = moveTowardZero(wheelSpeed, (0.45f + 2.6f * brake) * dt);
-        } else if (effThr > 0.03f) {
-            float driveTarget = dir * gearMax * (0.08f + 0.92f * effThr);
+        } else if (throttle > 0.03f) {
+            float driveTarget = dir * gearMax * (0.08f + 0.92f * throttle);
             float accel = (0.38f * gearTorque * engage) * dt;
-            if (dir > 0.0f && wheelSpeed < driveTarget) {
+            if (revLimiterCut) {
+                // Kesicide yakit kesilirken motor freni/stop yapma; teker hizini vites tavaninda koru
+                if (dir > 0.0f && wheelSpeed < driveTarget) {
+                    wheelSpeed = min(driveTarget, wheelSpeed + accel * 0.25f);
+                } else if (dir < 0.0f && wheelSpeed > driveTarget) {
+                    wheelSpeed = max(driveTarget, wheelSpeed - accel * 0.25f);
+                }
+            } else if (dir > 0.0f && wheelSpeed < driveTarget) {
                 wheelSpeed = min(driveTarget, wheelSpeed + accel);
             } else if (dir < 0.0f && wheelSpeed > driveTarget) {
                 wheelSpeed = max(driveTarget, wheelSpeed - accel);
@@ -267,6 +335,10 @@ struct EngineSim {
         if (abs(gear) <= 1 && effThr > 0.08f) {
             coupledTarget = max(coupledTarget, c.idleRpm + 240.0f + effThr * 950.0f);
         }
+        if (revLimiterCut) {
+            // Vites tavaninda da kesici ritmik sekilde sekip acilsin (rat-tat-tat)
+            coupledTarget = min(coupledTarget, c.revCutRpm - 320.0f);
+        }
         if (spdInDir < 0.02f && effThr < 0.12f && engage > 0.65f) {
             coupledTarget = c.stallRpm * 0.65f;
         }
@@ -284,6 +356,15 @@ struct EngineSim {
             else if (nowMs - lowRpmSinceMs >= c.stallDelayMs) {
                 killEngine(nowMs, true);
                 wheelSpeed = 0.0f;
+                if (!emergStop && brake < 0.30f && stallLurchDir != 0) {
+                    int lurchMag = min(56, max(34, c.speedCapPct));
+                    outMotorPct = static_cast<int>(stallLurchDir) * lurchMag;
+                    smoothMotorPct = static_cast<float>(outMotorPct);
+                    outBrakePct = 0;
+                    wantMistLevel = 0.65f;
+                    wantAutoMist  = true;
+                    return;
+                }
             }
         } else {
             lowRpmSinceMs = 0;

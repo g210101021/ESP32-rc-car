@@ -13,6 +13,8 @@ class EngineAudioProcessor extends AudioWorkletProcessor {
       cranking: false,
       revCut: false,
       inStall: false,
+      inShutdown: false,
+      shutdownT: 0,
       inShift: false,
       inOverrun: false,
       inBlowOff: false,
@@ -144,7 +146,7 @@ class EngineAudioProcessor extends AudioWorkletProcessor {
           this.crankPos = 0;
         }
         this.wasCranking = Boolean(p.cranking);
-        if (!p.running && !p.cranking && !p.inStall) {
+        if (!p.running && !p.cranking && !p.inStall && !p.inShutdown) {
           this.crankPos = bk.crank.length;
         }
 
@@ -168,6 +170,18 @@ class EngineAudioProcessor extends AudioWorkletProcessor {
         if (p.inStall) {
           this.phase = (this.phase + 20 / sr) % 1;
           engShaped = this.tanhSafe(Math.sin(2 * Math.PI * this.phase) * 2.4) * 0.45 + this.lpNoise * 0.22;
+        } else if (p.inShutdown) {
+          const t = Math.max(0, Math.min(1, p.shutdownT || 0));
+          const shutRate = Math.max(0.36, 0.96 - 0.60 * t);
+          this.bandPos[0] += shutRate * stepBase;
+          const idleDown = this._sampLin(bk.bands[0].data, this.bandPos[0]);
+          const compHz = Math.max(4.5, 18.0 - 13.0 * t);
+          this.phase = (this.phase + compHz / sr) % 1;
+          const compPulse = Math.sin(2 * Math.PI * this.phase);
+          const chug = this.tanhSafe(compPulse * 2.2) * (0.28 + 0.18 * (1 - t)) + this.lpNoise * 0.16;
+          const fadeOut = t > 0.82 ? Math.max(0, (1 - t) / 0.18) : 1.0;
+          const env = (1 - 0.55 * t) * fadeOut;
+          engShaped = (idleDown * (0.72 * (1 - t)) + chug) * env;
         } else if (p.running || (cMix > 0 && cMix < 1.0)) {
           const rpm = Math.max(700, this.sRpm);
           const load = this.sThr;
@@ -254,6 +268,12 @@ class EngineAudioProcessor extends AudioWorkletProcessor {
       } else if (p.inStall) {
         this.phase = (this.phase + 20 / sr) % 1;
         sig = this.tanhSafe(Math.sin(2 * Math.PI * this.phase) * 2.4) * 0.45 + this.lpNoise * 0.22;
+      } else if (p.inShutdown) {
+        const t = Math.max(0, Math.min(1, p.shutdownT || 0));
+        const compHz = Math.max(4.5, 18.0 - 13.0 * t);
+        this.phase = (this.phase + compHz / sr) % 1;
+        const fadeOut = t > 0.82 ? Math.max(0, (1 - t) / 0.18) : 1.0;
+        sig = (this.tanhSafe(Math.sin(2 * Math.PI * this.phase) * 2.3) * 0.42 + this.lpNoise * 0.18) * (1 - 0.55 * t) * fadeOut;
       } else if (p.running) {
         const rpmRatio = Math.min(1.2, this.sRpm / Math.max(2000, p.redlineRpm));
         // 4-silindir 4-zamanli atesleme frekansi

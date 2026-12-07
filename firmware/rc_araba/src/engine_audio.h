@@ -28,6 +28,8 @@ struct SynthParams {
     volatile bool     cranking;
     volatile bool     revCut;
     volatile uint32_t stallUntilMs;
+    volatile uint32_t shutdownStartMs;
+    volatile uint32_t shutdownUntilMs;
     volatile uint32_t gearShiftMs;
     volatile uint32_t overrunPopMs;
     volatile uint32_t blowOffUntilMs;
@@ -144,6 +146,15 @@ static void audioTask(void* /*arg*/) {
         bool cranking      = gParams.cranking;
         bool revCut        = gParams.revCut;
         bool inStall       = (gParams.stallUntilMs != 0) && (static_cast<int32_t>(gParams.stallUntilMs - now) > 0);
+        bool inShutdown    = (gParams.shutdownUntilMs != 0) && (static_cast<int32_t>(gParams.shutdownUntilMs - now) > 0);
+        float shutT        = 0.0f;
+        if (inShutdown) {
+            uint32_t dur = (gParams.shutdownUntilMs > gParams.shutdownStartMs)
+                               ? (gParams.shutdownUntilMs - gParams.shutdownStartMs)
+                               : 680u;
+            float elapsed = static_cast<float>(now - gParams.shutdownStartMs);
+            shutT = constrain(elapsed / static_cast<float>(dur), 0.0f, 1.0f);
+        }
         bool inShift       = (gParams.gearShiftMs != 0)  && (static_cast<int32_t>(gParams.gearShiftMs - now) > 0);
         bool inOverrun     = (gParams.overrunPopMs != 0) && (static_cast<int32_t>(gParams.overrunPopMs - now) > 0);
         bool inBlowOff     = (gParams.blowOffUntilMs != 0) && (static_cast<int32_t>(gParams.blowOffUntilMs - now) > 0);
@@ -196,9 +207,9 @@ static void audioTask(void* /*arg*/) {
             }
             wasCranking = cranking;
 
-            if (running || cranking || inStall || hornOn || hornEnv > 0.002f) {
+            if (running || cranking || inStall || inShutdown || hornOn || hornEnv > 0.002f) {
                 float sig = 0.0f;
-                if (running || cranking || inStall) {
+                if (running || cranking || inStall || inShutdown) {
                 sRpm   += (targetRpm - sRpm) * 0.008f;
                 sThr   += (targetThr - sThr) * 0.012f;
                 sBoost += (targetBoost - sBoost) * 0.010f;
@@ -228,6 +239,22 @@ static void audioTask(void* /*arg*/) {
                     phase += 20.0f / sr;
                     if (phase >= 1.0f) phase -= 1.0f;
                     engShaped = fastTanh(gSinTable[static_cast<uint8_t>(phase * 256.0f)] * 2.4f) * 0.45f + lpNoise * 0.22f;
+                } else if (inShutdown) {
+                    // Dizel kontak kapanis sesi: devri dusen rolanti banki + yavaslayan kompresyon sarsintisi
+                    float shutRate = max(0.36f, 0.96f - 0.60f * shutT);
+                    const auto& b0 = TRANSIT_V9_BANDS[0];
+                    bandPos[0] += shutRate;
+                    if (bandPos[0] >= static_cast<float>(b0.length)) bandPos[0] -= static_cast<float>(b0.length);
+                    float idleDown = sampLinBank(b0.offset, b0.length, bandPos[0]);
+
+                    float compHz = max(4.5f, 18.0f - 13.0f * shutT);
+                    phase += compHz / sr;
+                    if (phase >= 1.0f) phase -= 1.0f;
+                    float compPulse = gSinTable[static_cast<uint8_t>(phase * 256.0f)];
+                    float chug = fastTanh(compPulse * 2.2f) * (0.28f + 0.18f * (1.0f - shutT)) + lpNoise * 0.16f;
+                    float fadeOut = (shutT > 0.82f) ? max(0.0f, (1.0f - shutT) / 0.18f) : 1.0f;
+                    float env = (1.0f - 0.55f * shutT) * fadeOut;
+                    engShaped = (idleDown * (0.72f * (1.0f - shutT)) + chug) * env;
                 } else if (running || (cMix > 0.0f && cMix < 1.0f)) {
                     float rpm = max(700.0f, sRpm);
                     float eng = 0.0f;
@@ -393,6 +420,8 @@ static void syncFrom(const EngineSim& sim, const TuningConfig& cfg) {
     gParams.cranking         = sim.cranking;
     gParams.revCut           = sim.revLimiterCut;
     gParams.stallUntilMs     = sim.stallUntilMs;
+    gParams.shutdownStartMs  = sim.shutdownStartMs;
+    gParams.shutdownUntilMs  = sim.shutdownUntilMs;
     gParams.gearShiftMs      = sim.gearShiftMs;
     gParams.overrunPopMs     = sim.overrunPopMs;
     gParams.blowOffUntilMs   = sim.blowOffUntilMs;

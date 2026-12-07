@@ -822,6 +822,10 @@ function loop(nowMs) {
       cranking: sim.cranking,
       revCut: sim.revLimiterCut,
       inStall: nowMs < sim.stallUntil,
+      inShutdown: nowMs < sim.shutdownUntil,
+      shutdownT: nowMs < sim.shutdownUntil
+        ? Math.max(0, Math.min(1, (nowMs - sim.shutdownStart) / Math.max(1, sim.shutdownUntil - sim.shutdownStart)))
+        : 0,
       inShift: nowMs < sim.gearShiftUntil,
       inOverrun: nowMs < sim.overrunUntil,
       inBlowOff: nowMs < sim.blowOffUntil,

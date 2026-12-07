@@ -130,6 +130,10 @@ export class RcEngineSimulator {
     this.cranking = false;
     this.crankUntil = 0;
     this.stallUntil = 0;
+    this.stallLurchUntil = 0;
+    this.stallLurchDir = 0;
+    this.shutdownStart = 0;
+    this.shutdownUntil = 0;
     this.gearShiftUntil = 0;
     this.overrunUntil = 0;
     this.blowOffUntil = 0;
@@ -174,11 +178,16 @@ export class RcEngineSimulator {
     if (this.running || this.cranking) return;
     this.cranking = true;
     this.crankUntil = nowMs + crankMs;
+    this.shutdownStart = 0;
+    this.shutdownUntil = 0;
+    this.stallLurchUntil = 0;
+    this.stallLurchDir = 0;
     this.lowRpmSince = 0;
     this.lastEvent = "Marş basılıyor...";
   }
 
   killEngine(nowMs, stalled = false) {
+    const wasRunning = this.running;
     this.running = false;
     this.cranking = false;
     this.revLimiterCut = false;
@@ -186,9 +195,28 @@ export class RcEngineSimulator {
     this.boost = 0;
     if (stalled) {
       this.stallUntil = nowMs + 380;
-      this.lastEvent = "İSTOP ETTİ! Start (+) ile tekrar çalıştır";
+      this.shutdownStart = 0;
+      this.shutdownUntil = 0;
+      if (this.gear !== 0) {
+        this.stallLurchDir = this.gear < 0 ? -1 : 1;
+        this.stallLurchUntil = nowMs + 150;
+      } else {
+        this.stallLurchDir = 0;
+        this.stallLurchUntil = 0;
+      }
+      this.lastEvent = "İSTOP ETTİ (Zıplama)! Start (+) ile tekrar çalıştır";
     } else {
-      this.rpm = 0;
+      this.stallLurchDir = 0;
+      this.stallLurchUntil = 0;
+      if (wasRunning) {
+        this.rpm = Math.max(this.rpm, 680);
+        this.shutdownStart = nowMs;
+        this.shutdownUntil = nowMs + 680;
+      } else {
+        this.rpm = 0;
+        this.shutdownStart = 0;
+        this.shutdownUntil = 0;
+      }
       this.lastEvent = "Kontak kapatıldı";
     }
   }
@@ -285,8 +313,15 @@ export class RcEngineSimulator {
     }
 
     if (!this.running) {
-      this.rpm = Math.max(0, this.rpm - 2200 * dt);
+      const lurching = !inputs.emergStop && this.brake < 0.3 && nowMs < this.stallLurchUntil && this.stallLurchDir !== 0;
+      const decay = nowMs < this.shutdownUntil ? 1400 : 2200;
+      this.rpm = Math.max(0, this.rpm - decay * dt);
       this.boost = Math.max(0, this.boost - 3.0 * dt);
+      if (lurching) {
+        this.outMotorPct = this.stallLurchDir * Math.min(56, Math.max(34, c.speedCapPct));
+        this.mistActive = this.autoMistEnabled;
+        return;
+      }
       this.wheelSpeed = this._moveTowardZero(this.wheelSpeed, (1.1 + 3.2 * this.brake) * dt);
       this._finalize(true, nowMs);
       return;
@@ -335,10 +370,16 @@ export class RcEngineSimulator {
 
     if (this.brake > 0.05) {
       this.wheelSpeed = this._moveTowardZero(this.wheelSpeed, (0.5 + 2.6 * this.brake) * dt);
-    } else if (effThr > 0.02) {
-      const targetWheel = dir * gearMax * (0.12 + 0.88 * effThr);
+    } else if (this.throttle > 0.02) {
+      const targetWheel = dir * gearMax * (0.12 + 0.88 * this.throttle);
       const accel = (0.95 * gearTorque * engage) * dt;
-      if (dir > 0 && this.wheelSpeed < targetWheel) {
+      if (this.revLimiterCut) {
+        if (dir > 0 && this.wheelSpeed < targetWheel) {
+          this.wheelSpeed = Math.min(targetWheel, this.wheelSpeed + accel * 0.25);
+        } else if (dir < 0 && this.wheelSpeed > targetWheel) {
+          this.wheelSpeed = Math.max(targetWheel, this.wheelSpeed - accel * 0.25);
+        }
+      } else if (dir > 0 && this.wheelSpeed < targetWheel) {
         this.wheelSpeed = Math.min(targetWheel, this.wheelSpeed + accel);
       } else if (dir < 0 && this.wheelSpeed > targetWheel) {
         this.wheelSpeed = Math.max(targetWheel, this.wheelSpeed - accel);
@@ -353,6 +394,9 @@ export class RcEngineSimulator {
     let coupledTarget = Math.max(wheelRpm, wheelRpm + slipBonus * effThr);
     if (Math.abs(this.gear) <= 1 && effThr > 0.08) {
       coupledTarget = Math.max(coupledTarget, c.idleRpm + 240 + effThr * 950);
+    }
+    if (this.revLimiterCut) {
+      coupledTarget = Math.min(coupledTarget, c.revCutRpm - 320);
     }
     if (spdInDir < 0.02 && effThr < 0.12 && engage > 0.65) {
       coupledTarget = c.stallRpm * 0.65;

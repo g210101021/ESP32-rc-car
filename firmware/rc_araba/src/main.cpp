@@ -1001,12 +1001,15 @@ void loop() {
     if ((now - lastSimTickMs) >= 10) {
         float dt = static_cast<float>(now - lastSimTickMs) / 1000.0f;
         lastSimTickMs = now;
-        bool hasInput = liveBridgeActive || (activePad && activePad->isConnected()) || engine.running || engine.cranking;
+        bool hasInput = liveBridgeActive || (activePad && activePad->isConnected()) ||
+                        engine.running || engine.cranking ||
+                        engine.inStallLurch(now) || engine.inShutdown(now) ||
+                        ((engine.stallBrakeUntilMs != 0) && (static_cast<int32_t>(engine.stallBrakeUntilMs - now) > 0));
         if (hasInput) {
             engine.tick(dt, padThrottle, padClutch, padBrake, cfg, padEmergStop, now);
             int openCmd  = (liveBridgeActive && !liveAllowDrive) ? 0 : engine.outMotorPct;
             int brakeCmd = (liveBridgeActive && !liveAllowDrive) ? 0 : engine.outBrakePct;
-            bool pidOn   = (cfg.bemfEnable && bemfHardwareOk && openCmd != 0);
+            bool pidOn   = (cfg.bemfEnable && bemfHardwareOk && openCmd != 0 && !engine.inStallLurch(now));
             int motorCmd = pidOn ? applyBemfSpeedPid(openCmd, engine.wheelSpeed, dt) : openCmd;
             if (!pidOn) { bemfIntPct = 0.0f; bemfTarget_mV = 0.0f; bemfLastPidPct = openCmd; }
             setMotorSlowDecay(motorCmd, brakeCmd, pidOn);
