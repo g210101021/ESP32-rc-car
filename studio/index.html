@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RC Araba — Minibüs Motor, Vites &amp; Kontrol Stüdyosu</title>
+  <style>
+    :root {
+      --bg: #0b111c;
+      --panel: #131c2b;
+      --panel-2: #1b273b;
+      --border: #2a3a54;
+      --text: #e6edf7;
+      --muted: #8ea0b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      font-size: 14px;
+    }
+    h1, h2, h3 { margin: 0 0 8px 0; font-weight: 700; }
+    button, select {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #38bdf8; }
+    button.ok { background: #15803d; border-color: #22c55e; }
+    button.danger { background: #b91c1c; border-color: #ef4444; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      justify-content: space-between; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .topbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #1e293b; border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.live { background: rgba(34,197,94,.16); border-color: var(--ok); color: #86efac; }
+    .badge.warn { background: rgba(245,158,11,.16); border-color: var(--warn); color: #fde68a; }
+    .badge.danger { background: rgba(239,68,68,.18); border-color: var(--danger); color: #fca5a5; }
+    .grid-top {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px; margin-bottom: 12px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .card-title {
+      font-size: 13px; text-transform: uppercase; letter-spacing: .05em;
+      color: var(--accent); margin-bottom: 10px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .cockpit-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .gear-box {
+      min-width: 84px; height: 96px; border-radius: 12px;
+      background: #090e17; border: 2px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .gear-val { font-size: 46px; font-weight: 800; line-height: 1; color: var(--accent); }
+    .gear-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .status-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .bar-wrap { margin-bottom: 9px; }
+    .bar-head {
+      display: flex; justify-content: space-between; font-size: 12px;
+      margin-bottom: 3px; color: var(--muted);
+    }
+    .bar-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .bar-track {
+      position: relative; height: 14px; background: #090e17;
+      border: 1px solid var(--border); border-radius: 7px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; width: 0%; transition: width 40ms linear; }
+    .bar-raw {
+      position: absolute; top: 0; bottom: 0; width: 2px;
+      background: rgba(255,255,255,0.65); pointer-events: none;
+    }
+    .bite-zone {
+      position: absolute; top: 0; bottom: 0;
+      background: rgba(34,197,94,0.22); border-left: 1px dashed #22c55e; border-right: 1px dashed #22c55e;
+      pointer-events: none;
+    }
+    .steer-track {
+      position: relative; height: 16px; background: #090e17;
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .steer-dz {
+      position: absolute; top: 0; bottom: 0; background: rgba(245,158,11,.15);
+    }
+    .steer-dot {
+      position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); transform: translateX(-50%);
+    }
+    .btn-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px;
+    }
+    .btn-map-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px;
+      transition: background 60ms, border-color 60ms;
+    }
+    .btn-map-item.active {
+      background: rgba(34,197,94,0.22); border-color: var(--ok);
+      box-shadow: 0 0 8px rgba(34,197,94,0.35);
+    }
+    .btn-map-item.learning {
+      border-color: var(--warn); background: rgba(245,158,11,0.18);
+    }
+    .btn-map-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .btn-fn { font-weight: 700; font-size: 12px; }
+    .btn-code { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .mini-btn { padding: 2px 7px; font-size: 11px; border-radius: 6px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn.active { background: #0284c7; border-color: #38bdf8; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .slider-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .slider-head {
+      display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;
+    }
+    .slider-head span.val { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .raw-box {
+      margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+      background: #090e17; border: 1px solid var(--border);
+      font-family: monospace; font-size: 11px; color: var(--muted);
+      word-break: break-word;
+    }
+    canvas { display: block; border-radius: 8px; background: #090e17; border: 1px solid var(--border); }
+    dialog {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; max-width: 760px; width: 92vw; padding: 16px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.68); }
+    textarea {
+      width: 100%; height: 280px; background: #090e17; color: #cbd5e1;
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-family: monospace; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-group">
+      <h2>RC Araba — Minibüs Ses &amp; Kontrol Stüdyosu</h2>
+      <span id="padBadge" class="badge warn">Kol bekleniyor (koldaki bir tuşa bas)</span>
+      <span id="eventBadge" class="badge">Hazır</span>
+    </div>
+    <div class="topbar-group">
+      <button id="audioToggleBtn" class="ok">PC Sesi Başlat</button>
+      <button id="ignBtn" class="primary" title="Kontak Aç / Soğuk Marş Bas (Enter)">Marş / Stop</button>
+      <button id="revHoldBtn" title="Basılı tutarak gaz ver (veya klavyeden W / oyun kolu RT)">Basılı Tut: Gaz Ver</button>
+      <select id="soundEngineSelect" title="Ses Motoru Mimarisi">
+        <option value="nfs_v9">Mini-NFS v9 — Boştaki Sesten PSOLA (Cam Gibi Net)</option>
+        <option value="nfs_v8">Mini-NFS v8 — 7-Bant Otoyol Kaydı (Tok Kabin)</option>
+        <option value="procedural">Prosedürel Sentez (Eski)</option>
+      </select>
+      <select id="presetSelect" title="Hazır Motor Profili">
+        <option value="minibus">Ticari Minibüs (Turbo Dizel)</option>
+        <option value="kamyonet">Ağır Kamyonet (Tok Dizel)</option>
+        <option value="spor4">Spor 4 Silindir (Benzin)</option>
+        <option value="ralli">Ralli / Kesicili 2-Step</option>
+      </select>
+      <button id="serialBtn" class="primary" title="USB /dev/ttyUSB0 üzerinden ESP32 hoparlörünü canlı kontrol et">ESP32 USB Bağlan</button>
+      <a href="./gamepad_map.html" style="text-decoration:none;"><button type="button" style="background:#7c3aed;border-color:#a78bfa;" title="ESP32 Bluetooth kol tuşlarını ve analog eksenleri canlı öğretip NVS'e kaydet">ESP32 Kol Öğretici</button></a>
+      <label id="liveDriveWrap" style="display:none;align-items:center;gap:5px;font-size:12px;background:#1b273b;padding:5px 9px;border-radius:8px;border:1px solid #2a3a54;cursor:pointer;" title="Kapalıyken tekerler sabit kalır, yalnız ses+vites+duman çalışır">
+        <input type="checkbox" id="chkLiveDrive" />
+        <span>Teker/Servo Sür</span>
+      </label>
+      <button id="saveEspBtn" class="ok" style="display:none;" title="Slider ayarlarını ESP32 kalıcı hafızasına (NVS) yaz">ESP32 Kaydet</button>
+      <button id="exportBtn">C++ / JSON</button>
+      <button id="resetBtn">Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="grid-top">
+    <!-- KOKPIT & DEVİR SAATİ -->
+    <div class="card">
+      <div class="card-title">
+        <span>Canlı Motor &amp; Vites</span>
+        <span id="modeLabel" class="badge live">MANUEL VİTES</span>
+      </div>
+      <div class="cockpit-row">
+        <canvas id="tachoCanvas" width="185" height="150"></canvas>
+        <div style="flex:1;min-width:140px;">
+          <div class="cockpit-row" style="gap:10px;">
+            <div class="gear-box">
+              <div id="gearText" class="gear-val">N</div>
+              <div class="gear-sub">VİTES</div>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;" id="rpmText">0 RPM</div>
+              <div style="font-size:12px;color:var(--muted);" id="pwmText">Motor PWM: %0 | Turbo: %0</div>
+              <div class="status-chips">
+                <span id="chipRun" class="badge">KAPALI</span>
+                <span id="chipCut" class="badge">KESİCİ</span>
+                <span id="chipMist" class="badge">DUMAN</span>
+              </div>
+            </div>
+          </div>
+          <div class="bar-wrap" style="margin-top:10px;margin-bottom:0;">
+            <div class="bar-head"><span>Turbo Basıncı (Boost)</span><strong id="boostVal">%0</strong></div>
+            <div class="bar-track"><div id="boostBar" class="bar-fill" style="background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALOG BASIŞ GÖSTERGELERİ & DİREKSİYON EĞRİSİ -->
+    <div class="card">
+      <div class="card-title">
+        <span>Analog Çubuklar, Ölü Bölge &amp; Kavrama</span>
+        <span id="steerUsLabel" class="badge">1600 µs</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+        <div style="flex:1;min-width:185px;">
+          <div class="bar-wrap">
+            <div class="bar-head"><span>Direksiyon (Sol X)</span><strong id="steerPctVal">0% (Ham 0%)</strong></div>
+            <div class="steer-track">
+              <div id="steerDzBand" class="steer-dz"></div>
+              <div id="steerRawDot" class="steer-dot" style="background:rgba(255,255,255,.55);left:50%;"></div>
+              <div id="steerOutDot" class="steer-dot" style="left:50%;"></div>
+            </div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-head"><span>Gaz (RT / Sağ Y+)</span><strong id="thrVal">0% (Ham 0%)</strong></div>
+            <div class="bar-track">
+              <div id="thrBar" class="bar-fill" style="background:#22c55e;"></div>
+              <div id="thrRawTick" class="bar-raw"></div>
+            </div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-head"><span>Debriyaj (LT) — Kavrama: <em id="engageVal">%100</em></span><strong id="cltVal">0%</strong></div>
+            <div class="bar-track">
+              <div id="cltBiteZone" class="bite-zone"></div>
+              <div id="cltBar" class="bar-fill" style="background:#f59e0b;"></div>
+              <div id="cltRawTick" class="bar-raw"></div>
+            </div>
+          </div>
+          <div class="bar-wrap" style="margin-bottom:0;">
+            <div class="bar-head"><span>Fren (Sağ Y- / B)</span><strong id="brkVal">0%</strong></div>
+            <div class="bar-track">
+              <div id="brkBar" class="bar-fill" style="background:#ef4444;"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <canvas id="curveCanvas" width="126" height="126" title="Direksiyon ölü bölge ve hassasiyet eğrisi"></canvas>
+          <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:3px;">Direksiyon Eğrisi</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANLI TUŞ GÖSTERGESİ & ATAMA -->
+    <div class="card">
+      <div class="card-title">
+        <span>Koldan Kontrol &amp; Tuş Görevleri</span>
+        <span style="font-size:11px;color:var(--muted);">Basınca yeşil yanar • Değiştirmek için "Ata"</span>
+      </div>
+      <div id="buttonMapGrid" class="btn-grid"></div>
+      <div id="rawGamepadBox" class="raw-box">Ham Kol Verisi: Bağlantı bekleniyor (Koldan bir tuşa bas; klavye yedek: W/S/A/D, Boşluk=Debriyaj, E/Q=Vites, Enter=Marş)</div>
+      <div id="espLogBox" class="raw-box" style="display:none;color:#93c5fd;">ESP32 Seri Log: Bekleniyor...</div>
+    </div>
+  </div>
+
+  <!-- AYAR STÜDYOSU -->
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="audioTab">1. Hoparlör &amp; Minibüs Motor Sesi</button>
+      <button class="tab-btn" data-tab="controlTab">2. Hassasiyet, Ölü Bölge &amp; Tetik Ekseni</button>
+      <button class="tab-btn" data-tab="gearTab">3. Vites Oranları, Volan &amp; İstop</button>
+    </div>
+
+    <div id="audioTab" class="tab-panel active">
+      <div class="slider-item" style="grid-column: 1 / -1;">
+        <div class="slider-head"><span>Canlı Ses Dalga Formu (Osiloskop — Hoparlör Çıkışı)</span><span class="val" id="peakLabel">Tepe: %0</span></div>
+        <canvas id="scopeCanvas" width="900" height="78" style="width:100%;height:78px;"></canvas>
+      </div>
+    </div>
+    <div id="controlTab" class="tab-panel"></div>
+    <div id="gearTab" class="tab-panel"></div>
+  </div>
+
+  <dialog id="exportDialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3>ESP32 C++ &amp; JSON Ayar Çıktısı</h3>
+      <button onclick="document.getElementById('exportDialog').close()">Kapat</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">Beğendiğin minibüs sesini, ölü bölgeleri ve vites oranlarını buradan kopyalayıp tek seferde ESP32 yazılımına aktarabiliriz.</p>
+    <textarea id="exportArea" readonly></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">
+      <button id="copyExportBtn" class="primary">Kopyala</button>
+      <button id="downloadJsonBtn" class="ok">JSON İndir</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

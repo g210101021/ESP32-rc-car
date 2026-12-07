@@ -1,0 +1,56 @@
+{
+  "sampleRate": 16000,
+  "name": "1998 Ford Transit Mk3 2.5D (v8 Clean-Grit)",
+  "bands": [
+    {
+      "offset": 58914,
+      "length": 18667,
+      "name": "b0_idle_935",
+      "rpm": 935.0
+    },
+    {
+      "offset": 77581,
+      "length": 16246,
+      "name": "b1_low_1290",
+      "rpm": 1290.0
+    },
+    {
+      "offset": 93827,
+      "length": 15874,
+      "name": "b2_mid1_1640",
+      "rpm": 1640.0
+    },
+    {
+      "offset": 109701,
+      "length": 16116,
+      "name": "b3_mid2_2110",
+      "rpm": 2110.0
+    },
+    {
+      "offset": 125817,
+      "length": 15431,
+      "name": "b4_hi1_2340",
+      "rpm": 2340.0
+    },
+    {
+      "offset": 141248,
+      "length": 16078,
+      "name": "b5_hi2_2930",
+      "rpm": 2930.0
+    },
+    {
+      "offset": 157326,
+      "length": 14606,
+      "name": "b6_roar_3450",
+      "rpm": 3450.0
+    }
+  ],
+  "crank": {
+    "offset": 0,
+    "length": 46400
+  },
+  "mech": {
+    "offset": 46400,
+    "length": 12514
+  }
+}

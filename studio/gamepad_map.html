@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ESP32 Canlı Oyun Kolu Öğretici — RC Araba</title>
+  <style>
+    :root {
+      --bg:#0b111c; --panel:#131c2b; --panel2:#1b273b; --border:#2a3a54;
+      --text:#e6edf7; --muted:#8ea0b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:14px; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+    .topbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 12px; cursor:pointer; font-size:13px; font-weight:600; }
+    button:hover { border-color:var(--accent); }
+    button.primary { background:#0284c7; border-color:#38bdf8; }
+    button.ok { background:#15803d; border-color:#22c55e; }
+    button.warn { background:#b45309; border-color:#f59e0b; }
+    button.danger { background:#991b1b; border-color:#ef4444; }
+    .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:#1e293b; border:1px solid var(--border); color:var(--muted); }
+    .badge.live { background:rgba(34,197,94,.16); border-color:var(--ok); color:#86efac; }
+    .badge.warn { background:rgba(245,158,11,.18); border-color:var(--warn); color:#fde68a; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+    .card-title { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--accent); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .axes-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:8px; margin-bottom:10px; }
+    .axis-box { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
+    .axis-head { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+    .track { height:10px; background:#090e17; border:1px solid var(--border); border-radius:5px; overflow:hidden; }
+    .fill { height:100%; width:0%; background:linear-gradient(90deg,#0284c7,#38bdf8); transition:width 35ms linear; }
+    .bits-wrap { display:flex; flex-wrap:wrap; gap:5px; }
+    .bit-pill { padding:3px 7px; border-radius:6px; font-size:11px; font-family:monospace; background:#090e17; border:1px solid var(--border); color:var(--muted); }
+    .bit-pill.on { background:rgba(34,197,94,.26); border-color:var(--ok); color:#bbf7d0; font-weight:700; }
+    .map-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+    .map-card { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:7px; transition:border-color 80ms, background 80ms; }
+    .map-card.active { background:rgba(34,197,94,.18); border-color:var(--ok); box-shadow:0 0 10px rgba(34,197,94,.25); }
+    .map-card.learning { background:rgba(245,158,11,.20); border-color:var(--warn); box-shadow:0 0 12px rgba(245,158,11,.35); }
+    .map-title { font-weight:700; font-size:14px; }
+    .map-sub { font-size:11px; color:var(--muted); }
+    .map-val { font-family:monospace; font-size:12px; color:#93c5fd; background:#090e17; padding:4px 8px; border-radius:6px; border:1px solid var(--border); }
+    .log-box { background:#090e17; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-family:monospace; font-size:11px; color:#93c5fd; max-height:110px; overflow:auto; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="row">
+      <a href="./index.html" style="text-decoration:none;"><button>← Ana Stüdyo</button></a>
+      <h2 style="margin:0;font-size:17px;">ESP32 Canlı Oyun Kolu Öğretici</h2>
+      <span id="connBadge" class="badge warn">ESP32 Bağlı Değil</span>
+      <span id="padLiveBadge" class="badge">Kol Verisi Bekleniyor</span>
+    </div>
+    <div class="row">
+      <button id="btnConnect" class="primary">ESP32 USB Bağlan</button>
+      <button id="btnReadMap">Haritayı Oku</button>
+      <button id="btnSaveNvs" class="ok">ESP32'ye Kalıcı Kaydet (NVS)</button>
+      <button id="btnResetMap" class="danger">Varsayılana Dön</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>1) Canlı ESP32 Bluepad32 Ham Monitör</span>
+      <span style="font-size:11px;color:var(--muted);">Koldaki herhangi bir tetiğe veya tuşa (M1–M4 dahil) basınca anında yeşil yanar</span>
+    </div>
+    <div class="axes-grid" id="axesGrid"></div>
+    <div class="bits-wrap" id="bitsWrap"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>2) Analog Eksenler &amp; Tuş Atamaları (Tıkla → Koldan Bas → Otomatik Kayıt!)</span>
+      <span id="learnHint" class="badge">Hazır — Değiştirmek istediğin kartta "ÖĞREN"e tıkla</span>
+    </div>
+    <div class="map-grid" id="mapGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>ESP32 Seri Log</span></div>
+    <div class="log-box" id="logBox">Bağlantı bekleniyor... (ESP32 USB'ye takılı, araç anahtarı kapalı, kol Bluetooth ile ESP32'ye bağlı olmalı)</div>
+  </div>
+
+  <script>
+    const AXES = [
+      { id: 1, key: 'X',   name: 'axisX (Sol Çubuk X)', signed: true },
+      { id: 2, key: 'Y',   name: 'axisY (Sol Çubuk Y)', signed: true },
+      { id: 3, key: 'RX',  name: 'axisRX (Sağ Çubuk X)', signed: true },
+      { id: 4, key: 'RY',  name: 'axisRY (Sağ Çubuk Y)', signed: true },
+      { id: 5, key: 'THR', name: 'throttle (RT 0..1023)', signed: false, max1023: true },
+      { id: 6, key: 'BRK', name: 'brake (LT 0..1023)', signed: false, max1023: true },
+    ];
+
+    const FUNCTIONS = [
+      { key: 'mapSteerAxis',    kind: 'axis', label: 'Direksiyon',          sub: 'Sol çubuğu sağa-sola oynat' },
+      { key: 'mapThrAxis',      kind: 'axis', label: 'Gaz (Analog)',        sub: 'Sağ tetiğe (RT) sonuna kadar bas' },
+      { key: 'mapCltAxis',      kind: 'axis', label: 'Debriyaj (Analog)',   sub: 'Sol tetiğe (LT) sonuna kadar bas' },
+      { key: 'mapBtnGearUp',    kind: 'btn',  label: 'Vites Yükselt (+)',   sub: 'R → N → 1 → 2 → 3 → 4' },
+      { key: 'mapBtnGearDn',    kind: 'btn',  label: 'Vites Düşür (-)',     sub: '4 → 3 → 2 → 1 → N → R' },
+      { key: 'mapBtnIgn',       kind: 'btn',  label: 'Marş / Kontak',       sub: 'Motor çalıştır / kapat' },
+      { key: 'mapBtnMode',      kind: 'btn',  label: 'Mod / Kombo (Select)',sub: 'Tek tık: Man/Oto • Basılı+D-Pad: Trim/Hız' },
+      { key: 'mapBtnBrake',     kind: 'btn',  label: 'Ayak Freni',          sub: 'Fiziksel DRV8833 freni' },
+      { key: 'mapBtnMist',      kind: 'btn',  label: 'Manuel Egzoz Dumanı', sub: 'Basılı tuttukça duman püskürtür' },
+      { key: 'mapBtnSarimsak',  kind: 'btn',  label: 'Taşköprü Sarımsak',   sub: 'Basılı tut: çalar • Bırak: susar • Tekrar: başa sarar' },
+      { key: 'mapBtnHorn',      kind: 'btn',  label: 'Sürekli Transit Kornası', sub: 'Basılı tuttukça 0ms korna (müziği kesmez)' },
+      { key: 'mapBtnRadio',     kind: 'btn',  label: 'Radyo Başlat / Duraklat', sub: 'SD kart 02/001.mp3' },
+      { key: 'mapBtnNextTrack', kind: 'btn',  label: 'Sonraki Şarkı',       sub: 'DFPlayer sonraki parça' },
+      { key: 'mapBtnExtra1',    kind: 'btn',  label: 'Ek Tuş 1 (Havalı Korna)', sub: 'M1–M4 veya yedek tuş -> 01/001.mp3' },
+      { key: 'mapBtnExtra2',    kind: 'btn',  label: 'Ek Tuş 2 (Oto-Duman)', sub: 'Otomatik duman aç/kapa' },
+      { key: 'mapBtnExtra3',    kind: 'btn',  label: 'Ek Tuş 3 (DF Ses +)', sub: 'DFPlayer sesini artır (+2)' },
+      { key: 'mapBtnExtra4',    kind: 'btn',  label: 'Ek Tuş 4 (DF Ses -)', sub: 'DFPlayer sesini azalt (-2)' },
+    ];
+
+    const DP_NAMES   = ['D-Pad YUKARI', 'D-Pad AŞAĞI', 'D-Pad SAĞ', 'D-Pad SOL'];
+    const DP_MASKS   = [1, 2, 4, 8];
+    const BTN_LABELS = ['A', 'B', 'X', 'Y', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'];
+    const MISC_LABELS = ['Home', 'Select', 'Start', 'Cap'];
+
+    let connected = false;
+    let currentMap = {};
+    let latestRaw = null;
+    let learning = null; // { fn, baseline }
+
+    function decodeCode(kind, val) {
+      val = Number(val || 0);
+      if (val === 0) return 'Atanmamış (Yok)';
+      if (kind === 'axis') {
+        const a = AXES.find(x => x.id === val);
+        return a ? `${a.name} (#${val})` : `Eksen #${val}`;
+      }
+      const k = val & 0xF0;
+      const b = val & 0x0F;
+      if (k === 0x10) return `${BTN_LABELS[b] ? BTN_LABELS[b] + ' • ' : ''}B${b} (0x${(1 << b).toString(16).padStart(4,'0')})`;
+      if (k === 0x20) return `${MISC_LABELS[b] ? MISC_LABELS[b] + ' • ' : ''}M${b} (0x${(1 << b).toString(16).padStart(2,'0')})`;
+      if (k === 0x30 && b < 4) return DP_NAMES[b];
+      return `Kod 0x${val.toString(16)}`;
+    }
+
+    function isFnActive(fn, raw) {
+      if (!raw) return false;
+      const val = Number(currentMap[fn.key] || 0);
+      if (!val) return false;
+      if (fn.kind === 'axis') {
+        const a = AXES.find(x => x.id === val);
+        if (!a) return false;
+        const rv = Number(raw[a.key] || 0);
+        if (a.signed) return Math.abs(rv) > 120;
+        if (a.max1023) return rv > 80;
+        return (rv + 512) > 120;
+      }
+      const k = val & 0xF0, b = val & 0x0F;
+      if (k === 0x10) return ((Number(raw.BTN || 0) >> b) & 1) !== 0;
+      if (k === 0x20) return ((Number(raw.MISC || 0) >> b) & 1) !== 0;
+      if (k === 0x30 && b < 4) return (Number(raw.DP || 0) & DP_MASKS[b]) !== 0;
+      return false;
+    }
+
+    async function sendCmds(lines) {
+      const r = await fetch('/api/serial/cmd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lines }),
+      });
+      return r.json();
+    }
+
+    function buildUI() {
+      const ag = document.getElementById('axesGrid');
+      ag.innerHTML = AXES.map(a => `
+        <div class="axis-box">
+          <div class="axis-head"><span>${a.name}</span><strong id="axVal_${a.key}">0</strong></div>
+          <div class="track"><div class="fill" id="axBar_${a.key}"></div></div>
+        </div>
+      `).join('');
+
+      const bw = document.getElementById('bitsWrap');
+      let bitsHtml = '';
+      for (let i = 0; i < 4; i++) bitsHtml += `<span class="bit-pill" id="dp_${i}">${DP_NAMES[i]}</span>`;
+      for (let i = 0; i < 12; i++) bitsHtml += `<span class="bit-pill" id="btn_${i}">${BTN_LABELS[i] ? BTN_LABELS[i] + ' (B'+i+')' : 'B'+i}</span>`;
+      for (let i = 0; i < 4; i++) bitsHtml += `<span class="bit-pill" id="misc_${i}">${MISC_LABELS[i] ? MISC_LABELS[i] + ' (M'+i+')' : 'M'+i}</span>`;
+      bw.innerHTML = bitsHtml;
+
+      const mg = document.getElementById('mapGrid');
+      mg.innerHTML = FUNCTIONS.map(fn => `
+        <div class="map-card" id="card_${fn.key}">
+          <div>
+            <div class="map-title">${fn.label}</div>
+            <div class="map-sub">${fn.sub}</div>
+          </div>
+          <div class="map-val" id="val_${fn.key}">Atanmamış</div>
+          <div class="row">
+            <button class="primary" style="flex:1;" onclick="startLearn('${fn.key}')">ÖĞREN</button>
+            <button onclick="clearKey('${fn.key}')">Temizle</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.startLearn = (key) => {
+      if (!connected || !latestRaw) {
+        alert('Önce ESP32 USB Bağlan butonuna tıkla ve oyun kolunu ESP32\'ye bağla!');
+        return;
+      }
+      const fn = FUNCTIONS.find(x => x.key === key);
+      learning = { fn, baseline: { ...latestRaw } };
+      document.getElementById('learnHint').className = 'badge warn';
+      document.getElementById('learnHint').textContent =
+        fn.kind === 'axis'
+          ? `ÖĞRENİLİYOR: "${fn.label}" — Şimdi kolda ilgili çubuğu/tetiği sonuna kadar it/bas!`
+          : `ÖĞRENİLİYOR: "${fn.label}" — Şimdi kolda atamak istediğin tuşa bas!`;
+      refreshCards();
+    };
+
+    window.clearKey = async (key) => {
+      currentMap[key] = 0;
+      if (connected) await sendCmds([`SET ${key} 0`, 'GET_MAP']);
+      refreshCards();
+    };
+
+    function checkLearnCapture(raw) {
+      if (!learning || !raw) return;
+      const { fn, baseline } = learning;
+
+      if (fn.kind === 'axis') {
+        let bestId = 0, bestDelta = 240;
+        for (const a of AXES) {
+          const d = Math.abs(Number(raw[a.key] || 0) - Number(baseline[a.key] || 0));
+          if (d > bestDelta) { bestDelta = d; bestId = a.id; }
+        }
+        if (bestId) {
+          finishLearn(fn, bestId);
+        }
+        return;
+      }
+
+      // Digital button capture: check newly raised bits in DP -> BTN -> MISC
+      const newDP   = Number(raw.DP || 0) & ~Number(baseline.DP || 0);
+      const newBTN  = Number(raw.BTN || 0) & ~Number(baseline.BTN || 0);
+      const newMISC = Number(raw.MISC || 0) & ~Number(baseline.MISC || 0);
+      let code = 0;
+      if (newDP) {
+        for (let i = 0; i < 4; i++) if (newDP & DP_MASKS[i]) { code = 0x30 | i; break; }
+      } else if (newBTN) {
+        for (let i = 0; i < 16; i++) if ((newBTN >> i) & 1) { code = 0x10 | i; break; }
+      } else if (newMISC) {
+        for (let i = 0; i < 8; i++) if ((newMISC >> i) & 1) { code = 0x20 | i; break; }
+      }
+      if (code) finishLearn(fn, code);
+    }
+
+    async function finishLearn(fn, newVal) {
+      learning = null;
+      currentMap[fn.key] = newVal;
+      document.getElementById('learnHint').className = 'badge live';
+      document.getElementById('learnHint').textContent = `ATANDI: ${fn.label} = ${decodeCode(fn.kind, newVal)} (Kalıcı yapmak için Kaydet'e bas)`;
+      await sendCmds([`SET ${fn.key} ${newVal}`, 'GET_MAP']);
+      refreshCards();
+    }
+
+    function refreshCards() {
+      for (const fn of FUNCTIONS) {
+        const card = document.getElementById('card_' + fn.key);
+        const valEl = document.getElementById('val_' + fn.key);
+        valEl.textContent = decodeCode(fn.kind, currentMap[fn.key]);
+        const isL = learning && learning.fn.key === fn.key;
+        const isA = !isL && isFnActive(fn, latestRaw);
+        card.classList.toggle('learning', !!isL);
+        card.classList.toggle('active', !!isA);
+      }
+    }
+
+    async function pollStatus() {
+      try {
+        const r = await fetch('/api/serial/status');
+        const st = await r.json();
+        connected = !!st.connected;
+        const cb = document.getElementById('connBadge');
+        cb.className = connected ? 'badge live' : 'badge warn';
+        cb.textContent = connected ? `ESP32 Bağlı (${st.port})` : 'ESP32 Bağlı Değil';
+        document.getElementById('btnConnect').textContent = connected ? 'Bağlantıyı Kes' : 'ESP32 USB Bağlan';
+
+        if (st.map && Object.keys(st.map).length) {
+          currentMap = { ...currentMap, ...st.map };
+        }
+
+        const pb = document.getElementById('padLiveBadge');
+        if (st.raw && st.rawAgeMs !== null && st.rawAgeMs < 1500) {
+          latestRaw = st.raw;
+          pb.className = 'badge live';
+          pb.textContent = 'Kol Canlı Akıyor';
+          for (const a of AXES) {
+            const v = Number(st.raw[a.key] || 0);
+            document.getElementById('axVal_' + a.key).textContent = v;
+            const pct = a.max1023 ? (v / 1023 * 100) : ((v + 512) / 1023 * 100);
+            document.getElementById('axBar_' + a.key).style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
+          }
+          const dp = Number(st.raw.DP || 0), btn = Number(st.raw.BTN || 0), misc = Number(st.raw.MISC || 0);
+          for (let i = 0; i < 4; i++) document.getElementById('dp_' + i).classList.toggle('on', !!(dp & DP_MASKS[i]));
+          for (let i = 0; i < 12; i++) document.getElementById('btn_' + i).classList.toggle('on', !!((btn >> i) & 1));
+          for (let i = 0; i < 4; i++) document.getElementById('misc_' + i).classList.toggle('on', !!((misc >> i) & 1));
+          checkLearnCapture(st.raw);
+        } else {
+          pb.className = 'badge';
+          pb.textContent = connected ? 'Kol bekleniyor (koldan bir tuşa bas)' : 'Kol Verisi Bekleniyor';
+        }
+
+        refreshCards();
+        if (st.logs && st.logs.length) {
+          document.getElementById('logBox').textContent = st.logs.join('\n');
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('btnConnect').onclick = async () => {
+      if (connected) {
+        await sendCmds(['BT_DUMP0']).catch(() => {});
+        await fetch('/api/serial/disconnect', { method: 'POST' });
+      } else {
+        const r = await fetch('/api/serial/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ port: '' }),
+        });
+        const j = await r.json();
+        if (j.ok) {
+          setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 400);
+          setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 2000);
+        } else {
+          alert('Bağlantı hatası: ' + (j.detail || 'Port yok'));
+        }
+      }
+      pollStatus();
+    };
+
+    document.getElementById('btnReadMap').onclick = () => sendCmds(['BT_DUMP1', 'GET_MAP']);
+    document.getElementById('btnSaveNvs').onclick = async () => {
+      if (!connected) return alert('ESP32 bağlı değil!');
+      await sendCmds(['SAVE', 'GET_MAP']);
+      document.getElementById('learnHint').className = 'badge live';
+      document.getElementById('learnHint').textContent = 'KAYDEDİLDİ! Artık USB\'yi çekip pille sürebilirsin.';
+    };
+    document.getElementById('btnResetMap').onclick = async () => {
+      if (!connected) return alert('ESP32 bağlı değil!');
+      if (!confirm('Tüm ESP32 ayarları ve tuş haritası fabrika varsayılanına dönsün mü?')) return;
+      await sendCmds(['RESET', 'GET_MAP']);
+    };
+
+    buildUI();
+    setInterval(pollStatus, 80);
+    pollStatus();
+  </script>
+</body>
+</html>

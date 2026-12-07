@@ -1,0 +1,56 @@
+{
+  "sampleRate": 16000,
+  "name": "Transit 2.5D \u2014 Saf Bo\u015fta PSOLA (v9 Cam Gibi)",
+  "bands": [
+    {
+      "offset": 59200,
+      "length": 16428,
+      "name": "p0_idle_935",
+      "rpm": 935.0
+    },
+    {
+      "offset": 75628,
+      "length": 14769,
+      "name": "p1_low_1300",
+      "rpm": 1300.0
+    },
+    {
+      "offset": 90397,
+      "length": 13553,
+      "name": "p2_mid1_1700",
+      "rpm": 1700.0
+    },
+    {
+      "offset": 103950,
+      "length": 13091,
+      "name": "p3_mid2_2200",
+      "rpm": 2200.0
+    },
+    {
+      "offset": 117041,
+      "length": 12343,
+      "name": "p4_hi1_2800",
+      "rpm": 2800.0
+    },
+    {
+      "offset": 129384,
+      "length": 12069,
+      "name": "p5_hi2_3500",
+      "rpm": 3500.0
+    },
+    {
+      "offset": 141453,
+      "length": 10971,
+      "name": "p6_red_4200",
+      "rpm": 4200.0
+    }
+  ],
+  "crank": {
+    "offset": 0,
+    "length": 46400
+  },
+  "mech": {
+    "offset": 46400,
+    "length": 12800
+  }
+}
