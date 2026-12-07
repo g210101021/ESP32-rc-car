@@ -16,6 +16,18 @@ An inexpensive toy SUV RC car rebuilt from the ground up into a **2S Li-Ion, ESP
 
 ---
 
+## Gallery & Driving Demo
+
+| Driving Test (First 7.5 s) | Exterior Shell (Minibus) |
+| :---: | :---: |
+| <img src="docs/images/driving_demo.gif" alt="ESP32 Diesel RC Car driving test" width="270" /> | <img src="docs/images/minibus_exterior.jpg" alt="Minibus body shell with underglow" width="460" /> |
+
+| Open Chassis (3/4 View) | 2-Tier 3D-Printed Electronics Platform |
+| :---: | :---: |
+| <img src="docs/images/chassis_3quarter.jpg" alt="Open chassis showing MG90S servo, 2S 18650 pack, BMS, speaker, and 3D-printed steering" width="460" /> | <img src="docs/images/electronics_top.jpg" alt="Top view of 2-tier perforated PLA electronics tray, ESP32, PAM8610 amp, and wiring" width="460" /> |
+
+---
+
 ## Table of Contents
 
 1. [System Architecture](#1-system-architecture)
