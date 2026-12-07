@@ -18,9 +18,9 @@ An inexpensive toy SUV RC car rebuilt from the ground up into a **2S Li-Ion, ESP
 
 ## Gallery & Driving Demo
 
-| Driving Test (First 7.5 s) | Exterior Shell (Minibus) |
+| Driving Demo | Exterior Shell (Minibus) |
 | :---: | :---: |
-| <img src="docs/images/driving_demo.gif" alt="ESP32 Diesel RC Car driving test" width="270" /> | <img src="docs/images/minibus_exterior.jpg" alt="Minibus body shell with underglow" width="460" /> |
+| <img src="docs/images/driving_demo.gif" alt="ESP32 Diesel RC Car driving demo" width="270" /> | <img src="docs/images/minibus_exterior.jpg" alt="Minibus body shell with underglow" width="460" /> |
 
 | Open Chassis (3/4 View) | 2-Tier 3D-Printed Electronics Platform |
 | :---: | :---: |

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ESP32 Canlı Oyun Kolu Öğretici — RC Araba</title>
+  <title>ESP32 Live Gamepad Mapper — ESP32 Diesel RC Car</title>
   <style>
     :root {
       --bg:#0b111c; --panel:#131c2b; --panel2:#1b273b; --border:#2a3a54;
@@ -45,23 +45,23 @@
 <body>
   <div class="topbar">
     <div class="row">
-      <a href="./index.html" style="text-decoration:none;"><button>← Ana Stüdyo</button></a>
-      <h2 style="margin:0;font-size:17px;">ESP32 Canlı Oyun Kolu Öğretici</h2>
-      <span id="connBadge" class="badge warn">ESP32 Bağlı Değil</span>
-      <span id="padLiveBadge" class="badge">Kol Verisi Bekleniyor</span>
+      <a href="./index.html" style="text-decoration:none;"><button>← Main Studio</button></a>
+      <h2 style="margin:0;font-size:17px;">ESP32 Live Gamepad Mapper</h2>
+      <span id="connBadge" class="badge warn">ESP32 Disconnected</span>
+      <span id="padLiveBadge" class="badge">Waiting for Controller Data</span>
     </div>
     <div class="row">
-      <button id="btnConnect" class="primary">ESP32 USB Bağlan</button>
-      <button id="btnReadMap">Haritayı Oku</button>
-      <button id="btnSaveNvs" class="ok">ESP32'ye Kalıcı Kaydet (NVS)</button>
-      <button id="btnResetMap" class="danger">Varsayılana Dön</button>
+      <button id="btnConnect" class="primary">Connect ESP32 USB</button>
+      <button id="btnReadMap">Read Map</button>
+      <button id="btnSaveNvs" class="ok">Save Permanently (NVS)</button>
+      <button id="btnResetMap" class="danger">Reset Defaults</button>
     </div>
   </div>
 
   <div class="card">
     <div class="card-title">
-      <span>1) Canlı ESP32 Bluepad32 Ham Monitör</span>
-      <span style="font-size:11px;color:var(--muted);">Koldaki herhangi bir tetiğe veya tuşa (M1–M4 dahil) basınca anında yeşil yanar</span>
+      <span>1) Live ESP32 Bluepad32 Raw Monitor</span>
+      <span style="font-size:11px;color:var(--muted);">Pressing any trigger or button (including extra paddles) lights green immediately</span>
     </div>
     <div class="axes-grid" id="axesGrid"></div>
     <div class="bits-wrap" id="bitsWrap"></div>
@@ -69,48 +69,48 @@
 
   <div class="card">
     <div class="card-title">
-      <span>2) Analog Eksenler &amp; Tuş Atamaları (Tıkla → Koldan Bas → Otomatik Kayıt!)</span>
-      <span id="learnHint" class="badge">Hazır — Değiştirmek istediğin kartta "ÖĞREN"e tıkla</span>
+      <span>2) Analog Axes &amp; Button Assignments (Click LEARN → Press Control → Auto-Mapped!)</span>
+      <span id="learnHint" class="badge">Ready — Click "LEARN" on any card to remap (requires local studio/server.py + USB)</span>
     </div>
     <div class="map-grid" id="mapGrid"></div>
   </div>
 
   <div class="card">
-    <div class="card-title"><span>ESP32 Seri Log</span></div>
-    <div class="log-box" id="logBox">Bağlantı bekleniyor... (ESP32 USB'ye takılı, araç anahtarı kapalı, kol Bluetooth ile ESP32'ye bağlı olmalı)</div>
+    <div class="card-title"><span>ESP32 Serial Log</span></div>
+    <div class="log-box" id="logBox">Waiting for connection... (Plug ESP32 into USB, run `python3 studio/server.py`, and pair your Bluetooth controller to the ESP32)</div>
   </div>
 
   <script>
     const AXES = [
-      { id: 1, key: 'X',   name: 'axisX (Sol Çubuk X)', signed: true },
-      { id: 2, key: 'Y',   name: 'axisY (Sol Çubuk Y)', signed: true },
-      { id: 3, key: 'RX',  name: 'axisRX (Sağ Çubuk X)', signed: true },
-      { id: 4, key: 'RY',  name: 'axisRY (Sağ Çubuk Y)', signed: true },
+      { id: 1, key: 'X',   name: 'axisX (Left Stick X)', signed: true },
+      { id: 2, key: 'Y',   name: 'axisY (Left Stick Y)', signed: true },
+      { id: 3, key: 'RX',  name: 'axisRX (Right Stick X)', signed: true },
+      { id: 4, key: 'RY',  name: 'axisRY (Right Stick Y)', signed: true },
       { id: 5, key: 'THR', name: 'throttle (RT 0..1023)', signed: false, max1023: true },
       { id: 6, key: 'BRK', name: 'brake (LT 0..1023)', signed: false, max1023: true },
     ];
 
     const FUNCTIONS = [
-      { key: 'mapSteerAxis',    kind: 'axis', label: 'Direksiyon',          sub: 'Sol çubuğu sağa-sola oynat' },
-      { key: 'mapThrAxis',      kind: 'axis', label: 'Gaz (Analog)',        sub: 'Sağ tetiğe (RT) sonuna kadar bas' },
-      { key: 'mapCltAxis',      kind: 'axis', label: 'Debriyaj (Analog)',   sub: 'Sol tetiğe (LT) sonuna kadar bas' },
-      { key: 'mapBtnGearUp',    kind: 'btn',  label: 'Vites Yükselt (+)',   sub: 'R → N → 1 → 2 → 3 → 4' },
-      { key: 'mapBtnGearDn',    kind: 'btn',  label: 'Vites Düşür (-)',     sub: '4 → 3 → 2 → 1 → N → R' },
-      { key: 'mapBtnIgn',       kind: 'btn',  label: 'Marş / Kontak',       sub: 'Motor çalıştır / kapat' },
-      { key: 'mapBtnMode',      kind: 'btn',  label: 'Mod / Kombo (Select)',sub: 'Tek tık: Man/Oto • Basılı+D-Pad: Trim/Hız' },
-      { key: 'mapBtnBrake',     kind: 'btn',  label: 'Ayak Freni',          sub: 'Fiziksel DRV8833 freni' },
-      { key: 'mapBtnMist',      kind: 'btn',  label: 'Manuel Egzoz Dumanı', sub: 'Basılı tuttukça duman püskürtür' },
-      { key: 'mapBtnSarimsak',  kind: 'btn',  label: 'Taşköprü Sarımsak',   sub: 'Basılı tut: çalar • Bırak: susar • Tekrar: başa sarar' },
-      { key: 'mapBtnHorn',      kind: 'btn',  label: 'Sürekli Transit Kornası', sub: 'Basılı tuttukça 0ms korna (müziği kesmez)' },
-      { key: 'mapBtnRadio',     kind: 'btn',  label: 'Radyo Başlat / Duraklat', sub: 'SD kart 02/001.mp3' },
-      { key: 'mapBtnNextTrack', kind: 'btn',  label: 'Sonraki Şarkı',       sub: 'DFPlayer sonraki parça' },
-      { key: 'mapBtnExtra1',    kind: 'btn',  label: 'Ek Tuş 1 (Havalı Korna)', sub: 'M1–M4 veya yedek tuş -> 01/001.mp3' },
-      { key: 'mapBtnExtra2',    kind: 'btn',  label: 'Ek Tuş 2 (Oto-Duman)', sub: 'Otomatik duman aç/kapa' },
-      { key: 'mapBtnExtra3',    kind: 'btn',  label: 'Ek Tuş 3 (DF Ses +)', sub: 'DFPlayer sesini artır (+2)' },
-      { key: 'mapBtnExtra4',    kind: 'btn',  label: 'Ek Tuş 4 (DF Ses -)', sub: 'DFPlayer sesini azalt (-2)' },
+      { key: 'mapSteerAxis',    kind: 'axis', label: 'Steering',              sub: 'Move left stick left/right' },
+      { key: 'mapThrAxis',      kind: 'axis', label: 'Throttle (Analog)',     sub: 'Pull right trigger (RT) fully' },
+      { key: 'mapCltAxis',      kind: 'axis', label: 'Clutch (Analog)',       sub: 'Pull left trigger (LT) fully' },
+      { key: 'mapBtnGearUp',    kind: 'btn',  label: 'Shift Up (+)',          sub: 'R → N → 1 → 2 → 3 → 4' },
+      { key: 'mapBtnGearDn',    kind: 'btn',  label: 'Shift Down (-)',        sub: '4 → 3 → 2 → 1 → N → R' },
+      { key: 'mapBtnIgn',       kind: 'btn',  label: 'Ignition / Crank',      sub: 'Start / stop diesel engine' },
+      { key: 'mapBtnMode',      kind: 'btn',  label: 'Mode / Combo (Select)', sub: 'Tap: Man/Auto • Hold+D-Pad: Trim/Speed' },
+      { key: 'mapBtnBrake',     kind: 'btn',  label: 'Foot Brake',            sub: 'Physical DRV8833 braking' },
+      { key: 'mapBtnMist',      kind: 'btn',  label: 'Manual Exhaust Smoke',  sub: 'Hold to spray ultrasonic mist' },
+      { key: 'mapBtnSarimsak',  kind: 'btn',  label: 'Custom Voice / SFX',    sub: 'Hold to play DFPlayer clip; release to stop' },
+      { key: 'mapBtnHorn',      kind: 'btn',  label: 'Continuous Brass Horn', sub: '0 ms dual-tone wavetable horn (non-blocking)' },
+      { key: 'mapBtnRadio',     kind: 'btn',  label: 'Radio Play / Pause',    sub: 'SD card 02/001.mp3' },
+      { key: 'mapBtnNextTrack', kind: 'btn',  label: 'Next Radio Track',      sub: 'DFPlayer next track' },
+      { key: 'mapBtnExtra1',    kind: 'btn',  label: 'Extra 1 (Air Horn)',    sub: 'Extra paddle/button -> 01/001.mp3' },
+      { key: 'mapBtnExtra2',    kind: 'btn',  label: 'Extra 2 (Auto-Smoke)',  sub: 'Toggle auto-smoke on/off' },
+      { key: 'mapBtnExtra3',    kind: 'btn',  label: 'Extra 3 (DF Vol +)',    sub: 'Increase DFPlayer volume (+2)' },
+      { key: 'mapBtnExtra4',    kind: 'btn',  label: 'Extra 4 (DF Vol -)',    sub: 'Decrease DFPlayer volume (-2)' },
     ];
 
-    const DP_NAMES   = ['D-Pad YUKARI', 'D-Pad AŞAĞI', 'D-Pad SAĞ', 'D-Pad SOL'];
+    const DP_NAMES   = ['D-Pad UP', 'D-Pad DOWN', 'D-Pad RIGHT', 'D-Pad LEFT'];
     const DP_MASKS   = [1, 2, 4, 8];
     const BTN_LABELS = ['A', 'B', 'X', 'Y', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'];
     const MISC_LABELS = ['Home', 'Select', 'Start', 'Cap'];
@@ -122,17 +122,17 @@
 
     function decodeCode(kind, val) {
       val = Number(val || 0);
-      if (val === 0) return 'Atanmamış (Yok)';
+      if (val === 0) return 'Unassigned';
       if (kind === 'axis') {
         const a = AXES.find(x => x.id === val);
-        return a ? `${a.name} (#${val})` : `Eksen #${val}`;
+        return a ? `${a.name} (#${val})` : `Axis #${val}`;
       }
       const k = val & 0xF0;
       const b = val & 0x0F;
       if (k === 0x10) return `${BTN_LABELS[b] ? BTN_LABELS[b] + ' • ' : ''}B${b} (0x${(1 << b).toString(16).padStart(4,'0')})`;
       if (k === 0x20) return `${MISC_LABELS[b] ? MISC_LABELS[b] + ' • ' : ''}M${b} (0x${(1 << b).toString(16).padStart(2,'0')})`;
       if (k === 0x30 && b < 4) return DP_NAMES[b];
-      return `Kod 0x${val.toString(16)}`;
+      return `Code 0x${val.toString(16)}`;
     }
 
     function isFnActive(fn, raw) {
@@ -186,10 +186,10 @@
             <div class="map-title">${fn.label}</div>
             <div class="map-sub">${fn.sub}</div>
           </div>
-          <div class="map-val" id="val_${fn.key}">Atanmamış</div>
+          <div class="map-val" id="val_${fn.key}">Unassigned</div>
           <div class="row">
-            <button class="primary" style="flex:1;" onclick="startLearn('${fn.key}')">ÖĞREN</button>
-            <button onclick="clearKey('${fn.key}')">Temizle</button>
+            <button class="primary" style="flex:1;" onclick="startLearn('${fn.key}')">LEARN</button>
+            <button onclick="clearKey('${fn.key}')">Clear</button>
           </div>
         </div>
       `).join('');
@@ -197,7 +197,7 @@
 
     window.startLearn = (key) => {
       if (!connected || !latestRaw) {
-        alert('Önce ESP32 USB Bağlan butonuna tıkla ve oyun kolunu ESP32\'ye bağla!');
+        alert('Connect ESP32 over USB (via local studio/server.py) and pair your controller first!');
         return;
       }
       const fn = FUNCTIONS.find(x => x.key === key);
@@ -205,8 +205,8 @@
       document.getElementById('learnHint').className = 'badge warn';
       document.getElementById('learnHint').textContent =
         fn.kind === 'axis'
-          ? `ÖĞRENİLİYOR: "${fn.label}" — Şimdi kolda ilgili çubuğu/tetiği sonuna kadar it/bas!`
-          : `ÖĞRENİLİYOR: "${fn.label}" — Şimdi kolda atamak istediğin tuşa bas!`;
+          ? `LEARNING: "${fn.label}" — Push/pull the desired stick or trigger fully now!`
+          : `LEARNING: "${fn.label}" — Press the desired button on your controller now!`;
       refreshCards();
     };
 
@@ -232,7 +232,6 @@
         return;
       }
 
-      // Digital button capture: check newly raised bits in DP -> BTN -> MISC
       const newDP   = Number(raw.DP || 0) & ~Number(baseline.DP || 0);
       const newBTN  = Number(raw.BTN || 0) & ~Number(baseline.BTN || 0);
       const newMISC = Number(raw.MISC || 0) & ~Number(baseline.MISC || 0);
@@ -251,7 +250,7 @@
       learning = null;
       currentMap[fn.key] = newVal;
       document.getElementById('learnHint').className = 'badge live';
-      document.getElementById('learnHint').textContent = `ATANDI: ${fn.label} = ${decodeCode(fn.kind, newVal)} (Kalıcı yapmak için Kaydet'e bas)`;
+      document.getElementById('learnHint').textContent = `MAPPED: ${fn.label} = ${decodeCode(fn.kind, newVal)} (Click Save Permanently to write NVS)`;
       await sendCmds([`SET ${fn.key} ${newVal}`, 'GET_MAP']);
       refreshCards();
     }
@@ -275,8 +274,8 @@
         connected = !!st.connected;
         const cb = document.getElementById('connBadge');
         cb.className = connected ? 'badge live' : 'badge warn';
-        cb.textContent = connected ? `ESP32 Bağlı (${st.port})` : 'ESP32 Bağlı Değil';
-        document.getElementById('btnConnect').textContent = connected ? 'Bağlantıyı Kes' : 'ESP32 USB Bağlan';
+        cb.textContent = connected ? `ESP32 Connected (${st.port})` : 'ESP32 Disconnected';
+        document.getElementById('btnConnect').textContent = connected ? 'Disconnect' : 'Connect ESP32 USB';
 
         if (st.map && Object.keys(st.map).length) {
           currentMap = { ...currentMap, ...st.map };
@@ -286,7 +285,7 @@
         if (st.raw && st.rawAgeMs !== null && st.rawAgeMs < 1500) {
           latestRaw = st.raw;
           pb.className = 'badge live';
-          pb.textContent = 'Kol Canlı Akıyor';
+          pb.textContent = 'Controller Live';
           for (const a of AXES) {
             const v = Number(st.raw[a.key] || 0);
             document.getElementById('axVal_' + a.key).textContent = v;
@@ -300,7 +299,7 @@
           checkLearnCapture(st.raw);
         } else {
           pb.className = 'badge';
-          pb.textContent = connected ? 'Kol bekleniyor (koldan bir tuşa bas)' : 'Kol Verisi Bekleniyor';
+          pb.textContent = connected ? 'Waiting for controller (press a button)' : 'Waiting for Controller Data';
         }
 
         refreshCards();
@@ -315,17 +314,21 @@
         await sendCmds(['BT_DUMP0']).catch(() => {});
         await fetch('/api/serial/disconnect', { method: 'POST' });
       } else {
-        const r = await fetch('/api/serial/connect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ port: '' }),
-        });
-        const j = await r.json();
-        if (j.ok) {
-          setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 400);
-          setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 2000);
-        } else {
-          alert('Bağlantı hatası: ' + (j.detail || 'Port yok'));
+        try {
+          const r = await fetch('/api/serial/connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ port: '' }),
+          });
+          const j = await r.json();
+          if (j.ok) {
+            setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 400);
+            setTimeout(() => sendCmds(['BT_DUMP1', 'GET_MAP']), 2000);
+          } else {
+            alert('Connection error: ' + (j.detail || 'No port available'));
+          }
+        } catch (err) {
+          alert('Local USB bridge (studio/server.py) is not running. Start it on your PC to connect to ESP32 over USB.');
         }
       }
       pollStatus();
@@ -333,14 +336,14 @@
 
     document.getElementById('btnReadMap').onclick = () => sendCmds(['BT_DUMP1', 'GET_MAP']);
     document.getElementById('btnSaveNvs').onclick = async () => {
-      if (!connected) return alert('ESP32 bağlı değil!');
+      if (!connected) return alert('ESP32 is not connected!');
       await sendCmds(['SAVE', 'GET_MAP']);
       document.getElementById('learnHint').className = 'badge live';
-      document.getElementById('learnHint').textContent = 'KAYDEDİLDİ! Artık USB\'yi çekip pille sürebilirsin.';
+      document.getElementById('learnHint').textContent = 'SAVED! You can now unplug USB and drive on battery.';
     };
     document.getElementById('btnResetMap').onclick = async () => {
-      if (!connected) return alert('ESP32 bağlı değil!');
-      if (!confirm('Tüm ESP32 ayarları ve tuş haritası fabrika varsayılanına dönsün mü?')) return;
+      if (!connected) return alert('ESP32 is not connected!');
+      if (!confirm('Reset all ESP32 tuning parameters and button mappings to factory defaults?')) return;
       await sendCmds(['RESET', 'GET_MAP']);
     };
 

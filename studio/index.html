@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>RC Araba — Minibüs Motor, Vites &amp; Kontrol Stüdyosu</title>
+  <title>ESP32 Diesel RC Car — Engine Sound &amp; Control Studio</title>
   <style>
     :root {
       --bg: #0b111c;
@@ -38,9 +38,37 @@
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       justify-content: space-between; background: var(--panel);
       border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 14px; margin-bottom: 12px;
+      padding: 10px 14px; margin-bottom: 10px;
     }
     .topbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .kbd-banner {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      background: linear-gradient(90deg, rgba(2,132,199,0.16), rgba(34,197,94,0.12));
+      border: 1px solid rgba(56,189,248,0.45); border-radius: 12px;
+      padding: 9px 14px; margin-bottom: 12px;
+    }
+    .kbd-prompt {
+      font-size: 13px; font-weight: 600; color: #e0f2fe;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .kbd-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .kbd-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #090e17; border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px 8px; font-size: 12px; color: var(--muted);
+      cursor: pointer; user-select: none; transition: all 60ms;
+    }
+    .kbd-chip kbd {
+      display: inline-block; padding: 1px 6px; border-radius: 5px;
+      background: var(--panel-2); border: 1px solid #3b4f70;
+      color: var(--text); font-family: monospace; font-size: 11px; font-weight: 700;
+    }
+    .kbd-chip:hover { border-color: var(--accent); color: var(--text); }
+    .kbd-chip.active {
+      background: rgba(34,197,94,0.22); border-color: var(--ok); color: #bbf7d0;
+      box-shadow: 0 0 8px rgba(34,197,94,0.35);
+    }
+    .kbd-chip.active kbd { background: #15803d; border-color: var(--ok); color: #fff; }
     .badge {
       padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
       background: #1e293b; border: 1px solid var(--border); color: var(--muted);
@@ -155,43 +183,62 @@
 <body>
   <div class="topbar">
     <div class="topbar-group">
-      <h2>RC Araba — Minibüs Ses &amp; Kontrol Stüdyosu</h2>
-      <span id="padBadge" class="badge warn">Kol bekleniyor (koldaki bir tuşa bas)</span>
-      <span id="eventBadge" class="badge">Hazır</span>
+      <h2>ESP32 Diesel RC Car — Engine Sound &amp; Control Studio</h2>
+      <span id="padBadge" class="badge warn">Keyboard Ready (or press any gamepad button)</span>
+      <span id="eventBadge" class="badge">Ready</span>
     </div>
     <div class="topbar-group">
-      <button id="audioToggleBtn" class="ok">PC Sesi Başlat</button>
-      <button id="ignBtn" class="primary" title="Kontak Aç / Soğuk Marş Bas (Enter)">Marş / Stop</button>
-      <button id="revHoldBtn" title="Basılı tutarak gaz ver (veya klavyeden W / oyun kolu RT)">Basılı Tut: Gaz Ver</button>
-      <select id="soundEngineSelect" title="Ses Motoru Mimarisi">
-        <option value="nfs_v9">Mini-NFS v9 — Boştaki Sesten PSOLA (Cam Gibi Net)</option>
-        <option value="nfs_v8">Mini-NFS v8 — 7-Bant Otoyol Kaydı (Tok Kabin)</option>
-        <option value="procedural">Prosedürel Sentez (Eski)</option>
+      <button id="audioToggleBtn" class="ok">Start Audio</button>
+      <button id="ignBtn" class="primary" title="Ignition On / Cold Diesel Crank / Stop (Enter)">Start / Stop</button>
+      <button id="revHoldBtn" title="Hold to rev engine (or press W / Arrow Up / Gamepad RT)">Hold: Throttle</button>
+      <select id="soundEngineSelect" title="Audio Synthesizer Architecture">
+        <option value="nfs_v9">Mini-NFS v9 — 7-Band Idle PSOLA (Crisp Diesel)</option>
+        <option value="nfs_v8">Mini-NFS v8 — 7-Band Highway Recording (Deep Cabin)</option>
+        <option value="procedural">Procedural Synth (Legacy)</option>
       </select>
-      <select id="presetSelect" title="Hazır Motor Profili">
-        <option value="minibus">Ticari Minibüs (Turbo Dizel)</option>
-        <option value="kamyonet">Ağır Kamyonet (Tok Dizel)</option>
-        <option value="spor4">Spor 4 Silindir (Benzin)</option>
-        <option value="ralli">Ralli / Kesicili 2-Step</option>
+      <select id="presetSelect" title="Engine Preset">
+        <option value="minibus">Commercial Minibus (Turbo Diesel)</option>
+        <option value="kamyonet">Heavy Utility Truck (Deep Diesel)</option>
+        <option value="spor4">Sport Inline-4 (Gasoline)</option>
+        <option value="ralli">Rally / 2-Step Limiter</option>
       </select>
-      <button id="serialBtn" class="primary" title="USB /dev/ttyUSB0 üzerinden ESP32 hoparlörünü canlı kontrol et">ESP32 USB Bağlan</button>
-      <a href="./gamepad_map.html" style="text-decoration:none;"><button type="button" style="background:#7c3aed;border-color:#a78bfa;" title="ESP32 Bluetooth kol tuşlarını ve analog eksenleri canlı öğretip NVS'e kaydet">ESP32 Kol Öğretici</button></a>
-      <label id="liveDriveWrap" style="display:none;align-items:center;gap:5px;font-size:12px;background:#1b273b;padding:5px 9px;border-radius:8px;border:1px solid #2a3a54;cursor:pointer;" title="Kapalıyken tekerler sabit kalır, yalnız ses+vites+duman çalışır">
+      <button id="serialBtn" class="primary" title="Connect to ESP32 over local USB serial bridge (server.py)">Connect ESP32 USB</button>
+      <a href="./gamepad_map.html" style="text-decoration:none;"><button type="button" style="background:#7c3aed;border-color:#a78bfa;" title="Live-learn Bluetooth gamepad buttons &amp; analog axes and save to ESP32 NVS">ESP32 Gamepad Mapper</button></a>
+      <label id="liveDriveWrap" style="display:none;align-items:center;gap:5px;font-size:12px;background:#1b273b;padding:5px 9px;border-radius:8px;border:1px solid #2a3a54;cursor:pointer;" title="When unchecked, wheels stay parked and only sound + gear + smoke run">
         <input type="checkbox" id="chkLiveDrive" />
-        <span>Teker/Servo Sür</span>
+        <span>Drive Wheels/Servo</span>
       </label>
-      <button id="saveEspBtn" class="ok" style="display:none;" title="Slider ayarlarını ESP32 kalıcı hafızasına (NVS) yaz">ESP32 Kaydet</button>
+      <button id="saveEspBtn" class="ok" style="display:none;" title="Save current tuning parameters to ESP32 NVS">Save to ESP32</button>
       <button id="exportBtn">C++ / JSON</button>
-      <button id="resetBtn">Sıfırla</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <!-- KEYBOARD QUICK-DRIVE BAR -->
+  <div class="kbd-banner">
+    <div class="kbd-prompt" id="kbdPrompt">
+      <span>Keyboard Quick Start: Press <kbd style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:5px;font-family:monospace;">Enter</kbd> or <kbd style="background:#15803d;color:#fff;padding:2px 7px;border-radius:5px;font-family:monospace;">W</kbd> to unlock audio &amp; crank the diesel engine!</span>
+    </div>
+    <div class="kbd-strip">
+      <span class="kbd-chip" id="kbd_enter" data-click-key="enter"><kbd>Enter</kbd> Ignition</span>
+      <span class="kbd-chip" id="kbd_w" data-hold-key="w"><kbd>W</kbd>/<kbd>↑</kbd> Gas</span>
+      <span class="kbd-chip" id="kbd_s" data-hold-key="s"><kbd>S</kbd>/<kbd>↓</kbd> Brake</span>
+      <span class="kbd-chip" id="kbd_a" data-hold-key="a"><kbd>A</kbd> Left</span>
+      <span class="kbd-chip" id="kbd_d" data-hold-key="d"><kbd>D</kbd> Right</span>
+      <span class="kbd-chip" id="kbd_space" data-hold-key=" "><kbd>Space</kbd> Clutch</span>
+      <span class="kbd-chip" id="kbd_e" data-click-key="e"><kbd>E</kbd> Gear +</span>
+      <span class="kbd-chip" id="kbd_q" data-click-key="q"><kbd>Q</kbd> Gear −</span>
+      <span class="kbd-chip" id="kbd_m" data-click-key="m"><kbd>M</kbd> Man/Auto</span>
+      <span class="kbd-chip" id="kbd_f" data-hold-key="f"><kbd>F</kbd> Smoke</span>
     </div>
   </div>
 
   <div class="grid-top">
-    <!-- KOKPIT & DEVİR SAATİ -->
+    <!-- COCKPIT & TACHOMETER -->
     <div class="card">
       <div class="card-title">
-        <span>Canlı Motor &amp; Vites</span>
-        <span id="modeLabel" class="badge live">MANUEL VİTES</span>
+        <span>Live Engine &amp; Gearbox</span>
+        <span id="modeLabel" class="badge live">MANUAL GEARBOX</span>
       </div>
       <div class="cockpit-row">
         <canvas id="tachoCanvas" width="185" height="150"></canvas>
@@ -199,36 +246,36 @@
           <div class="cockpit-row" style="gap:10px;">
             <div class="gear-box">
               <div id="gearText" class="gear-val">N</div>
-              <div class="gear-sub">VİTES</div>
+              <div class="gear-sub">GEAR</div>
             </div>
             <div style="flex:1;">
               <div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;" id="rpmText">0 RPM</div>
-              <div style="font-size:12px;color:var(--muted);" id="pwmText">Motor PWM: %0 | Turbo: %0</div>
+              <div style="font-size:12px;color:var(--muted);" id="pwmText">Motor PWM: 0% | Boost: 0%</div>
               <div class="status-chips">
-                <span id="chipRun" class="badge">KAPALI</span>
-                <span id="chipCut" class="badge">KESİCİ</span>
-                <span id="chipMist" class="badge">DUMAN</span>
+                <span id="chipRun" class="badge">OFF</span>
+                <span id="chipCut" class="badge">LIMITER</span>
+                <span id="chipMist" class="badge">SMOKE</span>
               </div>
             </div>
           </div>
           <div class="bar-wrap" style="margin-top:10px;margin-bottom:0;">
-            <div class="bar-head"><span>Turbo Basıncı (Boost)</span><strong id="boostVal">%0</strong></div>
+            <div class="bar-head"><span>Turbo Boost</span><strong id="boostVal">0%</strong></div>
             <div class="bar-track"><div id="boostBar" class="bar-fill" style="background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ANALOG BASIŞ GÖSTERGELERİ & DİREKSİYON EĞRİSİ -->
+    <!-- ANALOG INPUTS & STEERING CURVE -->
     <div class="card">
       <div class="card-title">
-        <span>Analog Çubuklar, Ölü Bölge &amp; Kavrama</span>
+        <span>Analog Inputs, Deadzone &amp; Clutch Bite</span>
         <span id="steerUsLabel" class="badge">1600 µs</span>
       </div>
       <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
         <div style="flex:1;min-width:185px;">
           <div class="bar-wrap">
-            <div class="bar-head"><span>Direksiyon (Sol X)</span><strong id="steerPctVal">0% (Ham 0%)</strong></div>
+            <div class="bar-head"><span>Steering (Left X / A-D)</span><strong id="steerPctVal">0% (Raw 0%)</strong></div>
             <div class="steer-track">
               <div id="steerDzBand" class="steer-dz"></div>
               <div id="steerRawDot" class="steer-dot" style="background:rgba(255,255,255,.55);left:50%;"></div>
@@ -236,14 +283,14 @@
             </div>
           </div>
           <div class="bar-wrap">
-            <div class="bar-head"><span>Gaz (RT / Sağ Y+)</span><strong id="thrVal">0% (Ham 0%)</strong></div>
+            <div class="bar-head"><span>Throttle (RT / W)</span><strong id="thrVal">0% (Raw 0%)</strong></div>
             <div class="bar-track">
               <div id="thrBar" class="bar-fill" style="background:#22c55e;"></div>
               <div id="thrRawTick" class="bar-raw"></div>
             </div>
           </div>
           <div class="bar-wrap">
-            <div class="bar-head"><span>Debriyaj (LT) — Kavrama: <em id="engageVal">%100</em></span><strong id="cltVal">0%</strong></div>
+            <div class="bar-head"><span>Clutch (LT / Space) — Engage: <em id="engageVal">100%</em></span><strong id="cltVal">0%</strong></div>
             <div class="bar-track">
               <div id="cltBiteZone" class="bite-zone"></div>
               <div id="cltBar" class="bar-fill" style="background:#f59e0b;"></div>
@@ -251,42 +298,42 @@
             </div>
           </div>
           <div class="bar-wrap" style="margin-bottom:0;">
-            <div class="bar-head"><span>Fren (Sağ Y- / B)</span><strong id="brkVal">0%</strong></div>
+            <div class="bar-head"><span>Brake (S / B)</span><strong id="brkVal">0%</strong></div>
             <div class="bar-track">
               <div id="brkBar" class="bar-fill" style="background:#ef4444;"></div>
             </div>
           </div>
         </div>
         <div>
-          <canvas id="curveCanvas" width="126" height="126" title="Direksiyon ölü bölge ve hassasiyet eğrisi"></canvas>
-          <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:3px;">Direksiyon Eğrisi</div>
+          <canvas id="curveCanvas" width="126" height="126" title="Steering deadzone and expo response curve"></canvas>
+          <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:3px;">Steering Curve</div>
         </div>
       </div>
     </div>
 
-    <!-- CANLI TUŞ GÖSTERGESİ & ATAMA -->
+    <!-- GAMEPAD BUTTON MONITOR & BINDINGS -->
     <div class="card">
       <div class="card-title">
-        <span>Koldan Kontrol &amp; Tuş Görevleri</span>
-        <span style="font-size:11px;color:var(--muted);">Basınca yeşil yanar • Değiştirmek için "Ata"</span>
+        <span>Gamepad Controls &amp; Bindings</span>
+        <span style="font-size:11px;color:var(--muted);">Lights green when pressed • Click "Bind" to remap</span>
       </div>
       <div id="buttonMapGrid" class="btn-grid"></div>
-      <div id="rawGamepadBox" class="raw-box">Ham Kol Verisi: Bağlantı bekleniyor (Koldan bir tuşa bas; klavye yedek: W/S/A/D, Boşluk=Debriyaj, E/Q=Vites, Enter=Marş)</div>
-      <div id="espLogBox" class="raw-box" style="display:none;color:#93c5fd;">ESP32 Seri Log: Bekleniyor...</div>
+      <div id="rawGamepadBox" class="raw-box">Gamepad: Not connected (plug in any controller and press a button, or drive directly with keyboard above)</div>
+      <div id="espLogBox" class="raw-box" style="display:none;color:#93c5fd;">ESP32 Serial Log: Waiting...</div>
     </div>
   </div>
 
-  <!-- AYAR STÜDYOSU -->
+  <!-- TUNING STUDIO -->
   <div class="card">
     <div class="tabs">
-      <button class="tab-btn active" data-tab="audioTab">1. Hoparlör &amp; Minibüs Motor Sesi</button>
-      <button class="tab-btn" data-tab="controlTab">2. Hassasiyet, Ölü Bölge &amp; Tetik Ekseni</button>
-      <button class="tab-btn" data-tab="gearTab">3. Vites Oranları, Volan &amp; İstop</button>
+      <button class="tab-btn active" data-tab="audioTab">1. Speaker &amp; Diesel Engine Audio</button>
+      <button class="tab-btn" data-tab="controlTab">2. Sensitivity, Deadzone &amp; Triggers</button>
+      <button class="tab-btn" data-tab="gearTab">3. Gear Ratios, Flywheel &amp; Stall</button>
     </div>
 
     <div id="audioTab" class="tab-panel active">
       <div class="slider-item" style="grid-column: 1 / -1;">
-        <div class="slider-head"><span>Canlı Ses Dalga Formu (Osiloskop — Hoparlör Çıkışı)</span><span class="val" id="peakLabel">Tepe: %0</span></div>
+        <div class="slider-head"><span>Live Audio Waveform (Oscilloscope — Speaker Output)</span><span class="val" id="peakLabel">Peak: 0%</span></div>
         <canvas id="scopeCanvas" width="900" height="78" style="width:100%;height:78px;"></canvas>
       </div>
     </div>
@@ -296,14 +343,14 @@
 
   <dialog id="exportDialog">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <h3>ESP32 C++ &amp; JSON Ayar Çıktısı</h3>
-      <button onclick="document.getElementById('exportDialog').close()">Kapat</button>
+      <h3>ESP32 C++ &amp; JSON Tuning Export</h3>
+      <button onclick="document.getElementById('exportDialog').close()">Close</button>
     </div>
-    <p style="font-size:12px;color:var(--muted);margin-top:0;">Beğendiğin minibüs sesini, ölü bölgeleri ve vites oranlarını buradan kopyalayıp tek seferde ESP32 yazılımına aktarabiliriz.</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">Copy these tuned audio, deadzone, and gear-ratio parameters directly into <code>firmware/rc_araba/src/tuning_config.h</code>.</p>
     <textarea id="exportArea" readonly></textarea>
     <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end;">
-      <button id="copyExportBtn" class="primary">Kopyala</button>
-      <button id="downloadJsonBtn" class="ok">JSON İndir</button>
+      <button id="copyExportBtn" class="primary">Copy</button>
+      <button id="downloadJsonBtn" class="ok">Download JSON</button>
     </div>
   </dialog>
 

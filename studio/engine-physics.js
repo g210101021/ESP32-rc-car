@@ -1,7 +1,7 @@
 // Ortak arac fizigi: Hassasiyet egrileri, olu bolge, debriyaj kavrama penceresi, turbo ve istop modeli.
 export const PRESETS = {
   minibus: {
-    name: "Ticari Minibüs (Turbo Dizel)",
+    name: "Commercial Minibus (Turbo Diesel)",
     idleRpm: 720,
     redlineRpm: 4400,
     revCutRpm: 4300,
@@ -22,7 +22,7 @@ export const PRESETS = {
     stallDelayMs: 220,
   },
   kamyonet: {
-    name: "Ağır Kamyonet (Tok Dizel)",
+    name: "Heavy Utility Truck (Deep Diesel)",
     idleRpm: 620,
     redlineRpm: 3600,
     revCutRpm: 3500,
@@ -43,7 +43,7 @@ export const PRESETS = {
     stallDelayMs: 260,
   },
   spor4: {
-    name: "Spor 4 Silindir (Benzin)",
+    name: "Sport Inline-4 (Gasoline)",
     idleRpm: 880,
     redlineRpm: 7200,
     revCutRpm: 6980,
@@ -64,7 +64,7 @@ export const PRESETS = {
     stallDelayMs: 180,
   },
   ralli: {
-    name: "Ralli / Kesicili 2-Step",
+    name: "Rally / 2-Step Limiter",
     idleRpm: 1050,
     redlineRpm: 7800,
     revCutRpm: 7450,
@@ -154,7 +154,7 @@ export class RcEngineSimulator {
     this.mistActive = false;
     this.autoMistEnabled = true;
     this.manualMist = false;
-    this.lastEvent = "Hazır (Kol bağla veya Marşa bas)";
+    this.lastEvent = "Ready — Press Enter or W to start";
   }
 
   gearLabel() {
@@ -171,7 +171,7 @@ export class RcEngineSimulator {
     if (this.running) {
       this.rpm = clamp(this.rpm, this.cfg.idleRpm, this.cfg.redlineRpm);
     }
-    this.lastEvent = `Profil yüklendi: ${p.name}`;
+    this.lastEvent = `Preset loaded: ${p.name}`;
   }
 
   startCrank(nowMs, crankMs = 2150) {
@@ -183,7 +183,7 @@ export class RcEngineSimulator {
     this.stallLurchUntil = 0;
     this.stallLurchDir = 0;
     this.lowRpmSince = 0;
-    this.lastEvent = "Marş basılıyor...";
+    this.lastEvent = "Cranking diesel starter...";
   }
 
   killEngine(nowMs, stalled = false) {
@@ -204,7 +204,7 @@ export class RcEngineSimulator {
         this.stallLurchDir = 0;
         this.stallLurchUntil = 0;
       }
-      this.lastEvent = "İSTOP ETTİ (Zıplama)! Start (+) ile tekrar çalıştır";
+      this.lastEvent = "STALLED (Lurch)! Press Enter / Start to restart";
     } else {
       this.stallLurchDir = 0;
       this.stallLurchUntil = 0;
@@ -217,7 +217,7 @@ export class RcEngineSimulator {
         this.shutdownStart = 0;
         this.shutdownUntil = 0;
       }
-      this.lastEvent = "Kontak kapatıldı";
+      this.lastEvent = "Ignition OFF";
     }
   }
 
@@ -234,11 +234,11 @@ export class RcEngineSimulator {
         this.running = true;
         this.rpm = this.cfg.idleRpm;
       }
-      this.lastEvent = "Otomatik Mod (Kolay Sürüş)";
+      this.lastEvent = "Automatic Mode (Easy Drive)";
     } else {
       this.gear = 0;
       this.wheelSpeed = 0;
-      this.lastEvent = "Manuel Vites & Debriyaj Modu";
+      this.lastEvent = "Manual Gearbox & Clutch Mode";
     }
     this.gearShiftUntil = nowMs + 60;
   }
@@ -254,7 +254,7 @@ export class RcEngineSimulator {
     if (delta > 0 && prev >= 1 && this.boost > 0.35) {
       this.blowOffUntil = nowMs + 220;
     }
-    this.lastEvent = `Vites: ${this.gearLabel()}`;
+    this.lastEvent = `Gear: ${this.gearLabel()}`;
   }
 
   tick(dt, inputs, nowMs) {
@@ -306,7 +306,7 @@ export class RcEngineSimulator {
         this.cranking = false;
         this.running = true;
         this.rpm = c.idleRpm + 750;
-        this.lastEvent = "Motor Çalıştı";
+        this.lastEvent = "Engine Running";
       }
       this._finalize(true, nowMs);
       return;

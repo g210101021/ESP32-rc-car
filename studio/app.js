@@ -6,62 +6,62 @@ import {
   clamp,
 } from "./engine-physics.js";
 
-const STORAGE_KEY = "rc_araba_studio_v1";
+const STORAGE_KEY = "rc_araba_studio_en_v1";
 
 const DEFAULT_BINDINGS = {
-  shiftUp:        { label: "Vites Yükselt",      btn: 5, hint: "R1 / RB" },
-  shiftDown:      { label: "Vites Düşür",        btn: 4, hint: "L1 / LB" },
-  ignition:       { label: "Marş / Kontak",      btn: 9, hint: "Start (+)" },
-  toggleMode:     { label: "Manuel / Oto Mod",   btn: 8, hint: "Select (-)" },
-  emergBrake:     { label: "Acil Fren",          btn: 1, hint: "B" },
-  manualMist:     { label: "Manuel Duman",       btn: 0, hint: "A" },
-  toggleAutoMist: { label: "Oto-Duman Aç/Kapa",  btn: 2, hint: "X" },
-  centerReset:    { label: "Trim Sıfırla",       btn: 3, hint: "Y" },
+  shiftUp:        { label: "Shift Up",           btn: 5, hint: "R1 / RB" },
+  shiftDown:      { label: "Shift Down",         btn: 4, hint: "L1 / LB" },
+  ignition:       { label: "Ignition / Crank",   btn: 9, hint: "Start (+)" },
+  toggleMode:     { label: "Manual / Auto Mode", btn: 8, hint: "Select (-)" },
+  emergBrake:     { label: "Emergency Brake",    btn: 1, hint: "B" },
+  manualMist:     { label: "Manual Smoke",       btn: 0, hint: "A" },
+  toggleAutoMist: { label: "Auto-Smoke On/Off",  btn: 2, hint: "X" },
+  centerReset:    { label: "Reset Steer Trim",   btn: 3, hint: "Y" },
 };
 
 const AUDIO_SLIDERS = [
-  { key: "masterGain",       label: "Ana Ses / Hoparlör Limiti", min: 0.05, max: 0.85, step: 0.01, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "idleRpm",          label: "Rölanti Devri",             min: 550,  max: 1200, step: 10,   fmt: (v) => `${Math.round(v)} RPM` },
-  { key: "redlineRpm",       label: "Kırmızı Çizgi (Redline)",   min: 3200, max: 7800, step: 100,  fmt: (v) => `${Math.round(v)} RPM` },
-  { key: "revCutRpm",        label: "Kesici Devri",              min: 3000, max: 7600, step: 50,   fmt: (v) => `${Math.round(v)} RPM` },
-  { key: "dieselClatter",    label: "Dizel Takırtı / Vuruntu",   min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "bassWeight",       label: "Alt Bas / Ticari Homurtu",  min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "exhaustRasp",      label: "Egzoz Hırıltısı",           min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "turboLevel",       label: "Turbo Islığı & Çuff",       min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gearWhine",        label: "Şanzıman Dişli Sesi",       min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "reverseBeepLevel", label: "Geri Vites Bip Seviyesi",   min: 0,    max: 1.0,  step: 0.05, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "hpfCutoffHz",      label: "Hoparlör Bas Kesim (HPF)",   min: 30,   max: 180,  step: 5,    fmt: (v) => `${Math.round(v)} Hz` },
-  { key: "lpfCutoffHz",      label: "Hoparlör Tiz Filtresi (LPF)",min: 700,  max: 5000, step: 50,   fmt: (v) => `${Math.round(v)} Hz` },
+  { key: "masterGain",       label: "Master Volume / Speaker Limit", min: 0.05, max: 0.85, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "idleRpm",          label: "Idle RPM",                      min: 550,  max: 1200, step: 10,   fmt: (v) => `${Math.round(v)} RPM` },
+  { key: "redlineRpm",       label: "Redline RPM",                   min: 3200, max: 7800, step: 100,  fmt: (v) => `${Math.round(v)} RPM` },
+  { key: "revCutRpm",        label: "Rev Limiter RPM",               min: 3000, max: 7600, step: 50,   fmt: (v) => `${Math.round(v)} RPM` },
+  { key: "dieselClatter",    label: "Diesel Clatter / Knock",        min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "bassWeight",       label: "Sub-Bass / Diesel Rumble",      min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "exhaustRasp",      label: "Exhaust Rasp / Grit",           min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "turboLevel",       label: "Turbo Whistle & Blow-Off",      min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gearWhine",        label: "Transmission Gear Whine",       min: 0,    max: 1.0,  step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "reverseBeepLevel", label: "Reverse Beep Volume",           min: 0,    max: 1.0,  step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "hpfCutoffHz",      label: "Speaker High-Pass (HPF)",       min: 30,   max: 180,  step: 5,    fmt: (v) => `${Math.round(v)} Hz` },
+  { key: "lpfCutoffHz",      label: "Speaker Low-Pass (LPF)",        min: 700,  max: 5000, step: 50,   fmt: (v) => `${Math.round(v)} Hz` },
 ];
 
 const CONTROL_SLIDERS = [
-  { key: "steerDeadzone",       label: "Direksiyon Ölü Bölge",         min: 0,    max: 0.25, step: 0.01, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "steerExpo",           label: "Direksiyon Hassasiyet Eğrisi", min: 0,    max: 0.85, step: 0.05, fmt: (v) => `${Math.round(v * 100)}% Expo` },
-  { key: "steerCenterUs",       label: "Direksiyon Merkez Trim",       min: 1500, max: 1700, step: 5,    fmt: (v) => `${Math.round(v)} µs` },
-  { key: "steerRightUs",        label: "Direksiyon Sağ Sınır",         min: 1250, max: 1450, step: 10,   fmt: (v) => `${Math.round(v)} µs` },
-  { key: "steerLeftUs",         label: "Direksiyon Sol Sınır",         min: 1700, max: 1900, step: 10,   fmt: (v) => `${Math.round(v)} µs` },
-  { key: "steerDeadbandKickUs", label: "Merkez Dönüş İtmesi",          min: 0,    max: 30,   step: 1,    fmt: (v) => `${Math.round(v)} µs` },
-  { key: "throttleDeadzone",    label: "Gaz Tetik Ölü Bölge",          min: 0,    max: 0.20, step: 0.01, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "throttleExpo",        label: "Gaz Hassasiyet Eğrisi",        min: 0,    max: 0.70, step: 0.05, fmt: (v) => `${Math.round(v * 100)}% Expo` },
-  { key: "clutchDeadzone",      label: "Debriyaj Ölü Bölge",           min: 0,    max: 0.20, step: 0.01, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "clutchBiteStart",     label: "Debriyaj Kavrama Başlangıç",   min: 0.05, max: 0.50, step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "clutchBiteEnd",       label: "Debriyaj Tam Ayırma",          min: 0.55, max: 0.95, step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "brakeDeadzone",       label: "Fren Ölü Bölge",               min: 0,    max: 0.25, step: 0.01, fmt: (v) => `%${Math.round(v * 100)}` },
+  { key: "steerDeadzone",       label: "Steering Deadzone",          min: 0,    max: 0.25, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "steerExpo",           label: "Steering Expo Curve",        min: 0,    max: 0.85, step: 0.05, fmt: (v) => `${Math.round(v * 100)}% Expo` },
+  { key: "steerCenterUs",       label: "Steering Center Trim",       min: 1500, max: 1700, step: 5,    fmt: (v) => `${Math.round(v)} µs` },
+  { key: "steerRightUs",        label: "Steering Right Limit",       min: 1250, max: 1450, step: 10,   fmt: (v) => `${Math.round(v)} µs` },
+  { key: "steerLeftUs",         label: "Steering Left Limit",        min: 1700, max: 1900, step: 10,   fmt: (v) => `${Math.round(v)} µs` },
+  { key: "steerDeadbandKickUs", label: "Center Return Kick",         min: 0,    max: 30,   step: 1,    fmt: (v) => `${Math.round(v)} µs` },
+  { key: "throttleDeadzone",    label: "Throttle Deadzone",          min: 0,    max: 0.20, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "throttleExpo",        label: "Throttle Expo Curve",        min: 0,    max: 0.70, step: 0.05, fmt: (v) => `${Math.round(v * 100)}% Expo` },
+  { key: "clutchDeadzone",      label: "Clutch Deadzone",            min: 0,    max: 0.20, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "clutchBiteStart",     label: "Clutch Bite Start",          min: 0.05, max: 0.50, step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "clutchBiteEnd",       label: "Clutch Full Disengage",      min: 0.55, max: 0.95, step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "brakeDeadzone",       label: "Brake Deadzone",             min: 0,    max: 0.25, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%` },
 ];
 
 const GEAR_SLIDERS = [
-  { key: "speedCapPct",      label: "Genel Hız Tavanı (DRV8833)", min: 35,  max: 85,  step: 5,    fmt: (v) => `%${Math.round(v)}` },
-  { key: "gearCount",        label: "İleri Vites Sayısı",         min: 4,   max: 5,   step: 1,    fmt: (v) => `${Math.round(v)} İleri` },
-  { key: "gear:-1",          label: "Geri Vites (R) Oranı",       min: 0.25,max: 0.70,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gear:1",           label: "1. Vites Oranı",             min: 0.25,max: 0.65,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gear:2",           label: "2. Vites Oranı",             min: 0.40,max: 0.80,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gear:3",           label: "3. Vites Oranı",             min: 0.55,max: 0.95,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gear:4",           label: "4. Vites Oranı",             min: 0.70,max: 1.05,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "gear:5",           label: "5. Vites Oranı",             min: 0.85,max: 1.25,step: 0.02, fmt: (v) => `%${Math.round(v * 100)}` },
-  { key: "flywheelInertia",  label: "Volan Hafifliği (Devir Hızı)", min: 0.15, max: 1.20, step: 0.05, fmt: (v) => `${v.toFixed(2)}x` },
-  { key: "stallRpm",         label: "İstop Devri Eşiği",           min: 300, max: 680, step: 10,   fmt: (v) => `${Math.round(v)} RPM` },
-  { key: "stallDelayMs",     label: "İstop Gecikme Toleransı",    min: 80,  max: 500, step: 20,   fmt: (v) => `${Math.round(v)} ms` },
-  { key: "mistThresholdPct", label: "Oto-Duman Gaz Eşiği",        min: 10,  max: 50,  step: 5,    fmt: (v) => `%${Math.round(v)}` },
+  { key: "speedCapPct",      label: "Global Speed Cap (DRV8833)",    min: 35,  max: 85,  step: 5,    fmt: (v) => `${Math.round(v)}%` },
+  { key: "gearCount",        label: "Forward Gears",                 min: 4,   max: 5,   step: 1,    fmt: (v) => `${Math.round(v)} Speed` },
+  { key: "gear:-1",          label: "Reverse (R) Ratio",             min: 0.25,max: 0.70,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gear:1",           label: "1st Gear Ratio",                min: 0.25,max: 0.65,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gear:2",           label: "2nd Gear Ratio",                min: 0.40,max: 0.80,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gear:3",           label: "3rd Gear Ratio",                min: 0.55,max: 0.95,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gear:4",           label: "4th Gear Ratio",                min: 0.70,max: 1.05,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "gear:5",           label: "5th Gear Ratio",                min: 0.85,max: 1.25,step: 0.02, fmt: (v) => `${Math.round(v * 100)}%` },
+  { key: "flywheelInertia",  label: "Flywheel Lightness (Rev Rate)", min: 0.15,max: 1.20,step: 0.05, fmt: (v) => `${v.toFixed(2)}x` },
+  { key: "stallRpm",         label: "Stall RPM Threshold",           min: 300, max: 680, step: 10,   fmt: (v) => `${Math.round(v)} RPM` },
+  { key: "stallDelayMs",     label: "Stall Grace Delay",             min: 80,  max: 500, step: 20,   fmt: (v) => `${Math.round(v)} ms` },
+  { key: "mistThresholdPct", label: "Auto-Smoke Throttle Threshold", min: 10,  max: 50,  step: 5,    fmt: (v) => `${Math.round(v)}%` },
 ];
 
 const state = loadState();
@@ -196,10 +196,10 @@ function buildExtraControls() {
   // Audio tab: Reverse beep checkbox
   const revBox = document.createElement("div");
   revBox.className = "slider-item";
-  revBox.innerHTML = `<div class="slider-head"><span>Minibüs Geri Vites "Dıt-Dıt" Uyarısı</span></div>
+  revBox.innerHTML = `<div class="slider-head"><span>Reverse Warning Beep</span></div>
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
       <input type="checkbox" id="chkReverseBeep" ${sim.cfg.reverseBeep ? "checked" : ""} />
-      <span>R vitesinde uyarı tonu çal</span>
+      <span>Play warning beep in Reverse (R)</span>
     </label>`;
   el("audioTab").appendChild(revBox);
   el("chkReverseBeep").addEventListener("change", (e) => {
@@ -211,12 +211,12 @@ function buildExtraControls() {
   // Control tab: Trigger Axis Selector
   const trgBox = document.createElement("div");
   trgBox.className = "slider-item";
-  trgBox.innerHTML = `<div class="slider-head"><span>Tetik (RT / LT) Okuma Modu</span></div>
+  trgBox.innerHTML = `<div class="slider-head"><span>Trigger (RT / LT) Input Mode</span></div>
     <select id="triggerSrcSelect" style="width:100%;">
-      <option value="auto">Otomatik Algıla (Standart / Linux X-Input)</option>
-      <option value="buttons67">Standart Buton (Btn 7=Gaz, Btn 6=Debriyaj)</option>
-      <option value="axes25">Linux Eksen (-1..+1: Axis 5=RT, Axis 2=LT)</option>
-      <option value="axes45">Alternatif Eksen (-1..+1: Axis 5=RT, Axis 4=LT)</option>
+      <option value="auto">Auto Detect (Standard / Linux X-Input)</option>
+      <option value="buttons67">Standard Buttons (Btn 7 = Gas, Btn 6 = Clutch)</option>
+      <option value="axes25">Linux Axes (-1..+1: Axis 5 = RT, Axis 2 = LT)</option>
+      <option value="axes45">Alt Axes (-1..+1: Axis 5 = RT, Axis 4 = LT)</option>
     </select>`;
   el("controlTab").prepend(trgBox);
   el("triggerSrcSelect").value = triggerSource;
@@ -236,7 +236,7 @@ function buildButtonMapUI() {
     item.innerHTML = `
       <div class="btn-map-top">
         <span class="btn-fn">${info.label}</span>
-        <button class="mini-btn" data-learn="${action}">Ata</button>
+        <button class="mini-btn" data-learn="${action}">Bind</button>
       </div>
       <div class="btn-code" id="bcode_${action}">Btn ${info.btn} (${info.hint})</div>
     `;
@@ -263,10 +263,10 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// --- Ses Baslat / Durdur ---
+// --- Audio Start / Stop ---
 const BANK_FILES = {
   nfs_v9: { json: "./assets/transit_v9_psola.json", bin: "./assets/transit_v9_psola.bin", label: "Mini-NFS v9 PSOLA" },
-  nfs_v8: { json: "./assets/transit_v8.json", bin: "./assets/transit_v8.bin", label: "Mini-NFS v8 Otoyol" },
+  nfs_v8: { json: "./assets/transit_v8.json", bin: "./assets/transit_v8.bin", label: "Mini-NFS v8 Highway" },
 };
 
 async function loadNfsBankIntoWorklet(engineKey = soundEngine) {
@@ -280,12 +280,21 @@ async function loadNfsBankIntoWorklet(engineKey = soundEngine) {
     workletNode.port.postMessage({ type: "loadBank", meta, bytes: buf }, [buf]);
     loadedBankKey = engineKey;
   } catch (err) {
-    console.warn("Mini-NFS bank yuklenemedi:", err);
+    console.warn("Failed to load Mini-NFS bank:", err);
   }
 }
 
 function currentCrankMs() {
   return (soundEngine === "nfs_v9" || soundEngine === "nfs_v8") ? 2150 : 480;
+}
+
+let audioInitPromise = null;
+async function ensureAudioStarted() {
+  if (audioRunning) return;
+  if (!audioInitPromise) {
+    audioInitPromise = toggleAudio().finally(() => { audioInitPromise = null; });
+  }
+  await audioInitPromise;
 }
 
 async function toggleAudio() {
@@ -302,7 +311,7 @@ async function toggleAudio() {
         scopeSamples = ev.data.scope;
         scopePeak = ev.data.peak || 0;
       } else if (ev.data.bankReady) {
-        sim.lastEvent = `${ev.data.name || "Mini-NFS"} hazır (${ev.data.kb} KB) — Marş bas!`;
+        sim.lastEvent = `${ev.data.name || "Mini-NFS"} ready (${ev.data.kb} KB) — Press Enter or W!`;
       }
     };
     workletNode.connect(audioCtx.destination);
@@ -321,8 +330,12 @@ async function toggleAudio() {
     audioRunning = true;
   }
   const btn = el("audioToggleBtn");
-  btn.textContent = audioRunning ? "Sesi Kapat" : "Sesi Başlat";
+  btn.textContent = audioRunning ? "Mute Audio" : "Start Audio";
   btn.className = audioRunning ? "danger" : "ok";
+  const prompt = el("kbdPrompt");
+  if (prompt && audioRunning) {
+    prompt.innerHTML = '<span>Audio Active — Hold <strong>W</strong> to rev, <strong>Space</strong> for clutch, <strong>E / Q</strong> to shift, <strong>Enter</strong> to start/stop!</span>';
+  }
 }
 
 el("audioToggleBtn").addEventListener("click", toggleAudio);
@@ -348,7 +361,7 @@ el("soundEngineSelect").addEventListener("change", async (e) => {
     await loadNfsBankIntoWorklet("nfs_v8");
   }
   saveState();
-  sim.lastEvent = BANK_FILES[soundEngine]?.label ? `Ses Motoru: ${BANK_FILES[soundEngine].label}` : "Ses Motoru: Prosedürel Sentez";
+  sim.lastEvent = BANK_FILES[soundEngine]?.label ? `Audio Engine: ${BANK_FILES[soundEngine].label}` : "Audio Engine: Procedural Synth";
 });
 
 el("ignBtn").addEventListener("click", async () => {
@@ -395,8 +408,8 @@ el("resetBtn").addEventListener("click", () => {
 // --- Disa Aktar (C++ / JSON) ---
 el("exportBtn").addEventListener("click", () => {
   const c = sim.cfg;
-  const cpp = `// RC Araba Studyo Ciktisi (${new Date().toLocaleString("tr-TR")})
-// Profil: ${PRESETS[prevPresetKey]?.name || "Ozel"}
+  const cpp = `// ESP32 Diesel RC Car Studio Export (${new Date().toISOString()})
+// Preset: ${PRESETS[prevPresetKey]?.name || "Custom"}
 struct TuningConfig {
     uint16_t steerCenterUs       = ${Math.round(c.steerCenterUs)};
     uint16_t steerRightUs        = ${Math.round(c.steerRightUs)};
@@ -442,8 +455,8 @@ struct TuningConfig {
 
 el("copyExportBtn").addEventListener("click", async () => {
   await navigator.clipboard.writeText(el("exportArea").value);
-  el("copyExportBtn").textContent = "Kopyalandı!";
-  setTimeout(() => (el("copyExportBtn").textContent = "Kopyala"), 1500);
+  el("copyExportBtn").textContent = "Copied!";
+  setTimeout(() => (el("copyExportBtn").textContent = "Copy"), 1500);
 });
 
 el("downloadJsonBtn").addEventListener("click", () => {
@@ -498,7 +511,7 @@ function updateEspUi(connected, port) {
   espConnected = connected;
   espPortName = port || "";
   const btn = el("serialBtn");
-  btn.textContent = connected ? `ESP32 Kes (${espPortName})` : "ESP32 USB Bağlan";
+  btn.textContent = connected ? `Disconnect ESP32 (${espPortName})` : "Connect ESP32 USB";
   btn.className = connected ? "danger" : "primary";
   el("liveDriveWrap").style.display = connected ? "inline-flex" : "none";
   el("saveEspBtn").style.display = connected ? "inline-block" : "none";
@@ -511,7 +524,7 @@ el("serialBtn").addEventListener("click", async () => {
     updateEspUi(false, "");
     return;
   }
-  el("serialBtn").textContent = "Bağlanıyor...";
+  el("serialBtn").textContent = "Connecting...";
   try {
     const res = await fetch("/api/serial/connect", {
       method: "POST",
@@ -524,11 +537,11 @@ el("serialBtn").addEventListener("click", async () => {
       setTimeout(syncAllConfigToEsp, 350);
     } else {
       updateEspUi(false, "");
-      alert("ESP32 seri bağlantı kurulamadı: " + (data.detail || "Port kapalı"));
+      alert("Could not connect to ESP32 serial: " + (data.detail || "No port found"));
     }
   } catch (err) {
     updateEspUi(false, "");
-    alert("Sunucu hatası: " + err.message);
+    alert("Local USB bridge (studio/server.py) is not running. In hosted demo mode, use keyboard or a browser gamepad!");
   }
 });
 
@@ -537,24 +550,108 @@ el("saveEspBtn").addEventListener("click", async () => {
   syncAllConfigToEsp();
   await new Promise((r) => setTimeout(r, 80));
   await sendEspLines(["SAVE"]);
-  el("saveEspBtn").textContent = "NVS Kaydedildi!";
-  setTimeout(() => (el("saveEspBtn").textContent = "ESP32 Kaydet"), 1600);
+  el("saveEspBtn").textContent = "Saved to NVS!";
+  setTimeout(() => (el("saveEspBtn").textContent = "Save to ESP32"), 1600);
 });
 
-// --- Klavye yedek kontrolu ---
+// --- Keyboard Quick-Drive Controls (Auto-unlocks Web Audio on first press!) ---
+const KBD_CHIP_MAP = {
+  enter: "kbd_enter",
+  w: "kbd_w",
+  arrowup: "kbd_w",
+  s: "kbd_s",
+  arrowdown: "kbd_s",
+  a: "kbd_a",
+  arrowleft: "kbd_a",
+  d: "kbd_d",
+  arrowright: "kbd_d",
+  " ": "kbd_space",
+  e: "kbd_e",
+  q: "kbd_q",
+  m: "kbd_m",
+  f: "kbd_f",
+};
+
+function normalizeDriveKey(rawKey) {
+  const k = rawKey.toLowerCase();
+  if (k === "arrowup") return "w";
+  if (k === "arrowdown") return "s";
+  if (k === "arrowleft") return "a";
+  if (k === "arrowright") return "d";
+  return k;
+}
+
+function updateKbdChips() {
+  const activeIds = new Set();
+  keyDown.forEach((k) => {
+    const id = KBD_CHIP_MAP[k];
+    if (id) activeIds.add(id);
+  });
+  Object.values(KBD_CHIP_MAP).forEach((id) => {
+    el(id)?.classList.toggle("active", activeIds.has(id));
+  });
+}
+
+async function triggerKeyAction(k) {
+  const now = performance.now();
+  if (!audioRunning && (k === "enter" || k === "w" || k === "e" || k === "q" || k === " " || k === "m" || k === "f")) {
+    await ensureAudioStarted();
+  }
+  if (k === "w" && !sim.running && !sim.cranking) {
+    sim.startCrank(now, currentCrankMs());
+    sendEspLines(["CMD crank"]);
+  }
+  if (k === "e") { sim.shiftGear(1, now); sendEspLines(["CMD shift+"]); }
+  if (k === "q") { sim.shiftGear(-1, now); sendEspLines(["CMD shift-"]); }
+  if (k === "enter") { sim.toggleIgnition(now, currentCrankMs()); sendEspLines(["CMD ign"]); }
+  if (k === "m") { sim.toggleManualMode(now); sendEspLines(["CMD mode"]); }
+}
+
 window.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-  const k = e.key.toLowerCase();
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+  const raw = e.key.toLowerCase();
+  if (raw === " " || raw.startsWith("arrow")) e.preventDefault();
+  const k = normalizeDriveKey(raw);
   if (!keyDown.has(k)) {
-    const now = performance.now();
-    if (k === "e") { sim.shiftGear(1, now); sendEspLines(["CMD shift+"]); }
-    if (k === "q") { sim.shiftGear(-1, now); sendEspLines(["CMD shift-"]); }
-    if (k === "enter") { sim.toggleIgnition(now, currentCrankMs()); sendEspLines(["CMD ign"]); }
-    if (k === "m") { sim.toggleManualMode(now); sendEspLines(["CMD mode"]); }
+    triggerKeyAction(k);
   }
   keyDown.add(k);
+  updateKbdChips();
 });
-window.addEventListener("keyup", (e) => keyDown.delete(e.key.toLowerCase()));
+
+window.addEventListener("keyup", (e) => {
+  const k = normalizeDriveKey(e.key);
+  keyDown.delete(k);
+  updateKbdChips();
+});
+
+window.addEventListener("blur", () => {
+  keyDown.clear();
+  updateKbdChips();
+});
+
+// Make keyboard chips clickable/holdable with mouse or touch as well
+document.querySelectorAll("[data-click-key]").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const k = chip.dataset.clickKey;
+    triggerKeyAction(k);
+    chip.classList.add("active");
+    setTimeout(() => chip.classList.remove("active"), 160);
+  });
+});
+document.querySelectorAll("[data-hold-key]").forEach((chip) => {
+  const k = chip.dataset.holdKey;
+  chip.addEventListener("pointerdown", () => {
+    triggerKeyAction(k);
+    keyDown.add(k);
+    updateKbdChips();
+  });
+  const release = () => {
+    if (keyDown.delete(k)) updateKbdChips();
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+});
 
 // --- Oyun Kolu Okuma ---
 function readTriggers(gp) {
@@ -592,7 +689,7 @@ function pollGamepad(nowMs) {
   const badge = el("padBadge");
   if (!gp) {
     badge.className = "badge warn";
-    badge.textContent = "Kol bekleniyor (bir tuşa bas)";
+    badge.textContent = "Keyboard Active (or press a gamepad button)";
     return {
       steerRaw: (keyDown.has("d") ? 1 : 0) - (keyDown.has("a") ? 1 : 0),
       throttleRaw: Math.max(keyDown.has("w") ? 1 : 0, mouseThrottle),
@@ -604,7 +701,7 @@ function pollGamepad(nowMs) {
   }
 
   badge.className = "badge live";
-  badge.textContent = `Bağlı: ${gp.id.slice(0, 34)}`;
+  badge.textContent = `Gamepad: ${gp.id.slice(0, 34)}`;
   if (!autoStartedOnPad) {
     autoStartedOnPad = true;
     if (sim.manualMode && !sim.running && !sim.cranking) sim.startCrank(nowMs, currentCrankMs());
@@ -644,13 +741,13 @@ function pollGamepad(nowMs) {
       else if (action === "toggleMode") { sim.toggleManualMode(nowMs); sendEspLines(["CMD mode"]); }
       else if (action === "toggleAutoMist") {
         sim.autoMistEnabled = !sim.autoMistEnabled;
-        sim.lastEvent = `Oto-Duman ${sim.autoMistEnabled ? "Açık" : "Kapalı"}`;
+        sim.lastEvent = `Auto-Smoke ${sim.autoMistEnabled ? "ON" : "OFF"}`;
         sendEspLines([sim.autoMistEnabled ? "CMD automist1" : "CMD automist0"]);
       } else if (action === "centerReset") {
         sim.cfg.steerCenterUs = 1600;
         refreshAllSliders();
         queueEspSet("steerCenterUs", 1600);
-        sim.lastEvent = "Merkez Trim -> 1600 µs";
+        sim.lastEvent = "Center Trim -> 1600 µs";
       }
     }
     prevBtnStates[action] = isDown;
@@ -673,7 +770,7 @@ function pollGamepad(nowMs) {
   const stickBrk = ry < 0 ? -ry : 0;
 
   const axesStr = (gp.axes || []).slice(0, 6).map((a, i) => `A${i}:${a.toFixed(2)}`).join(" ");
-  el("rawGamepadBox").textContent = `Harita:${gp.mapping || "ham"} | Basılı: [${pressedList.join(" ") || "-"}] | ${axesStr}`;
+  el("rawGamepadBox").textContent = `Map:${gp.mapping || "raw"} | Pressed: [${pressedList.join(" ") || "-"}] | ${axesStr}`;
 
   return {
     steerRaw: gp.axes[0] ?? 0,
@@ -796,7 +893,7 @@ function drawScope() {
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
-  el("peakLabel").textContent = `Tepe: %${Math.round(scopePeak * 100)}${scopePeak > 0.78 ? " (YÜKSEK!)" : ""}`;
+  el("peakLabel").textContent = `Peak: ${Math.round(scopePeak * 100)}%${scopePeak > 0.78 ? " (HIGH!)" : ""}`;
 }
 
 let lastRawInputs = { steerRaw: 0, throttleRaw: 0, clutchRaw: 0, brakeRaw: 0 };
@@ -843,45 +940,45 @@ function loop(nowMs) {
     });
   }
 
-  // Kokpit & Analog cubuklar
+  // Cockpit & Analog bars
   el("gearText").textContent = sim.gearLabel();
-  el("modeLabel").textContent = sim.manualMode ? "MANUEL VİTES" : "OTOMATİK MOD";
+  el("modeLabel").textContent = sim.manualMode ? "MANUAL GEARBOX" : "AUTOMATIC MODE";
   el("modeLabel").className = `badge ${sim.manualMode ? "live" : "warn"}`;
   el("rpmText").textContent = `${Math.round(sim.rpm)} RPM`;
-  el("pwmText").textContent = `Motor PWM: %${sim.outMotorPct} | Turbo: %${Math.round(sim.boost * 100)}`;
+  el("pwmText").textContent = `Motor PWM: ${sim.outMotorPct}% | Boost: ${Math.round(sim.boost * 100)}%`;
   el("eventBadge").textContent = sim.lastEvent;
 
-  el("chipRun").textContent = sim.cranking ? "MARŞ" : sim.running ? "ÇALIŞIYOR" : "İSTOP/KAPALI";
+  el("chipRun").textContent = sim.cranking ? "CRANKING" : sim.running ? "RUNNING" : "OFF / STALLED";
   el("chipRun").className = `badge ${sim.cranking ? "warn" : sim.running ? "live" : "danger"}`;
   el("chipCut").className = `badge ${sim.revLimiterCut ? "danger" : ""}`;
   el("chipMist").className = `badge ${sim.mistActive ? "live" : ""}`;
 
   el("boostBar").style.width = `${Math.round(sim.boost * 100)}%`;
-  el("boostVal").textContent = `%${Math.round(sim.boost * 100)}`;
+  el("boostVal").textContent = `${Math.round(sim.boost * 100)}%`;
 
-  // Direksiyon cubugu & olu bolge
+  // Steering bar & deadzone
   el("steerUsLabel").textContent = `${sim.steerUs} µs`;
-  el("steerPctVal").textContent = `${Math.round(sim.steerOut * 100)}% (Ham ${Math.round(lastRawInputs.steerRaw * 100)}%)`;
+  el("steerPctVal").textContent = `${Math.round(sim.steerOut * 100)}% (Raw ${Math.round(lastRawInputs.steerRaw * 100)}%)`;
   const dzHalfPct = sim.cfg.steerDeadzone * 50;
   el("steerDzBand").style.left = `${50 - dzHalfPct}%`;
   el("steerDzBand").style.width = `${dzHalfPct * 2}%`;
   el("steerRawDot").style.left = `${(lastRawInputs.steerRaw + 1) * 50}%`;
   el("steerOutDot").style.left = `${(sim.steerOut + 1) * 50}%`;
 
-  // Gaz / Debriyaj / Fren cubuklari
+  // Throttle / Clutch / Brake bars
   el("thrBar").style.width = `${Math.round(sim.throttle * 100)}%`;
   el("thrRawTick").style.left = `${Math.round(lastRawInputs.throttleRaw * 100)}%`;
-  el("thrVal").textContent = `${Math.round(sim.throttle * 100)}% (Ham ${Math.round(lastRawInputs.throttleRaw * 100)}%)`;
+  el("thrVal").textContent = `${Math.round(sim.throttle * 100)}% (Raw ${Math.round(lastRawInputs.throttleRaw * 100)}%)`;
 
   el("cltBar").style.width = `${Math.round(sim.clutch * 100)}%`;
   el("cltRawTick").style.left = `${Math.round(lastRawInputs.clutchRaw * 100)}%`;
   el("cltVal").textContent = `${Math.round(sim.clutch * 100)}%`;
-  el("engageVal").textContent = `%${Math.round(sim.clutchEngage * 100)}`;
+  el("engageVal").textContent = `${Math.round(sim.clutchEngage * 100)}%`;
   el("cltBiteZone").style.left = `${Math.round(sim.cfg.clutchBiteStart * 100)}%`;
   el("cltBiteZone").style.width = `${Math.round((sim.cfg.clutchBiteEnd - sim.cfg.clutchBiteStart) * 100)}%`;
 
   el("brkBar").style.width = `${Math.round(sim.brake * 100)}%`;
-  el("brkVal").textContent = `%${Math.round(sim.brake * 100)}`;
+  el("brkVal").textContent = `${Math.round(sim.brake * 100)}%`;
 
   drawTachometer();
   drawCurveCanvas();
